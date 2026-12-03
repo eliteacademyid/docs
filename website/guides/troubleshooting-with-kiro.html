@@ -77,12 +77,12 @@
 <div class="container">
 
   <h1>Troubleshooting with Kiro</h1>
-  <p class="subtitle">How to use Kiro IDE to diagnose and fix code errors, deployment failures, and AWS issues — without needing to understand the error yourself.</p>
+  <p class="subtitle">How to use Kiro IDE to diagnose and fix code errors, deployment failures, and AWS issues — and how to understand what went wrong, so you can check the fix.</p>
 
   <!-- Overview -->
   <h2>The Golden Rule</h2>
-  <p>When something breaks, <strong>copy the error and paste it into Kiro</strong>. That's it. Kiro reads the error, understands the context of your project, and tells you exactly what to fix.</p>
-  <p>You don't need to understand the error message. You just need to give Kiro enough context:</p>
+  <p>When something breaks, <strong>copy the error and paste it into Kiro</strong>. Kiro reads the error and your project files and proposes a fix. Kiro can be wrong, so you still review the fix before you apply it.</p>
+  <p>You don't have to diagnose the error alone, but you should understand it before you accept a fix. Give Kiro enough context, and ask it to explain the cause in plain words:</p>
   <ol>
     <li><strong>The error message</strong> — copy the full text</li>
     <li><strong>Where it happened</strong> — which file, which step, which service</li>
@@ -264,7 +264,7 @@ My Lambda function file is open. Fix the Bedrock API call.</code></pre>
     <li><strong>Share the file + error together</strong> — Kiro is most effective when it can see both the code and the error at the same time</li>
     <li><strong>Use #Problems</strong> — type <code>#Problems</code> in Kiro chat to share all current file diagnostics</li>
     <li><strong>Use #Terminal</strong> — type <code>#Terminal</code> to share your terminal output with Kiro</li>
-    <li><strong>Don't guess</strong> — if you're not sure what's wrong, just paste the error. Don't try to explain it yourself.</li>
+    <li><strong>Paste the real error</strong>: give Kiro the exact error text instead of a guess, and add what you think happened if you know.</li>
     <li><strong>One error at a time</strong> — fix the first error, redeploy, then tackle the next one</li>
     <li><strong>Ask for explanation</strong> — add "explain what went wrong" if you want to learn, not just fix</li>
   </ul>
