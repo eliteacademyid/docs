@@ -410,7 +410,7 @@ grep -n "sed -i" .github/workflows/deploy.yml</code></pre>
     <tr><td>HTTPS with CloudFront (main tutorial Step 9)</td><td>HTTPS is required, not optional. Define the private S3 bucket (Block Public Access ON), the CloudFront distribution with Origin Access Control on the S3 REST endpoint (not the s3-website endpoint) and HTTP→HTTPS redirect in <code>template.yaml</code> (infrastructure as code), so a redeploy recreates them. You get a <strong>new</strong> CloudFront domain, any custom domain must be pointed at it again, and update the API CORS origin. After each frontend upload, run a CloudFront invalidation (<code>aws cloudfront create-invalidation --distribution-id ID --paths "/*"</code>).</td></tr>
     <tr><td>WAF, alarms, AWS Budget, custom domain</td><td>Create them again (put them in the template where possible). They do not carry over. A $5–10 AWS Budget is required.</td></tr>
   </table>
-  <div class="tip">Your team shares one budget per lease, and the account is frozen automatically when spending reaches the limit (for example $18 of $20). Delete anything you do not need, such as idle databases. Your lease card in the Innovation Sandbox web app shows the budget and the days left.</div>
+  <div class="tip">Your team shares one budget per lease, and the account is frozen automatically when spending reaches the limit (the lease has USD 20 of credit and lasts 30 days). Delete anything you do not need, such as idle databases. Your lease card in the Innovation Sandbox web app shows the budget used and the days left.</div>
 
   <!-- STEP 6 -->
   <h3 id="step6">Step 6 — Check That Everything Works</h3>
