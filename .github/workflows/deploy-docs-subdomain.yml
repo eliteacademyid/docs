@@ -41,17 +41,17 @@ jobs:
             --exclude "*.DS_Store" \
             --cache-control "max-age=86400"
 
-      - name: Invalidate CloudFront cache
-        run: |
-          aws cloudfront create-invalidation \
-            --distribution-id E3JV2S8SA2TWZM \
-            --paths "/*"
+      - name: Deploy to Cloudflare Pages (serves docs.eliteacademy.id)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy website --project-name=docs-platform --branch=main
 
       - name: Deployment summary
         run: |
           echo "### Deployment Complete 🚀" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Deployed to**: https://d5lpkk46i6ox1.cloudfront.net" >> $GITHUB_STEP_SUMMARY
+          echo "**Deployed to**: https://docs.eliteacademy.id (Cloudflare Pages: docs-platform)" >> $GITHUB_STEP_SUMMARY
           echo "**S3 Bucket**: docs-platform-862099794180" >> $GITHUB_STEP_SUMMARY
           echo "**Region**: ap-southeast-1" >> $GITHUB_STEP_SUMMARY
-          echo "**CloudFront**: E3JV2S8SA2TWZM" >> $GITHUB_STEP_SUMMARY
