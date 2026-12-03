@@ -13,8 +13,7 @@ This takes about 3–5 minutes.
 
 ## Before You Start This Step
 
-- [ ] You have completed Step 6 (all secrets and variables added to GitHub)
-- [ ] The `API_KEY` value you set in Step 6.6 is written down somewhere — you will need it in Step 7.5
+- [ ] You have completed Step 6 (OIDC role and variables set; Path B: you deploy with `sam deploy`)
 - [ ] You are signed in to the AWS Console in a separate browser tab (needed for Steps 7.5 and 7.6)
 
 ---
@@ -52,9 +51,9 @@ This takes about 3–5 minutes.
 | Checkout | Downloads your code files |
 | Configure AWS credentials | Connects to your AWS account |
 | Setup SAM CLI | Installs the deployment tool |
-| SAM Build | Packages your Lambda functions |
-| SAM Deploy | Creates Lambda functions, Lambda Function URLs, S3 in AWS |
-| Upload frontend | Puts your website on S3 with the correct API URL |
+| SAM Build | Packages your Lambda functions (does not upload) |
+| SAM Deploy | Uploads the artifacts and creates Lambda, API Gateway REST API, DynamoDB, the private S3 bucket and CloudFront (OAC) |
+| Upload frontend | Copies your website to S3 with the correct API URL, then **invalidates the CloudFront cache** |
 | Print URLs | Shows you the live links |
 
 ---
@@ -65,86 +64,49 @@ Click the failed step to expand it and read the error. Common fixes:
 
 | Error message | Fix |
 |---|---|
-| `Credentials could not be loaded` | Check your secrets — no spaces in the values |
-| `Bucket does not exist` | Check `SAM_DEPLOY_BUCKET` matches your S3 bucket name exactly |
-| `Access denied` | Path A: confirm all 6 IAM policies are attached to `github-deployer` |
-| `Model not found` | Go back to Step 3 and confirm Bedrock model access is granted |
+| `Credentials could not be loaded` / `Not authorized to perform sts:AssumeRoleWithWebIdentity` | Check `AWS_ROLE_ARN`, the `permissions: id-token: write` block and that the role trust policy `sub` matches your repo and branch |
+| `Access denied` | The deploy role is missing a specific action. Read the error, add only that action to the role policy (do not attach `*FullAccess`) |
+| `Model not found` / `AccessDeniedException` on the model | Go back to Step 3: submit the Anthropic use case form and confirm the exact model / inference-profile ARN is in the Lambda policy |
 | `Stack already exists` | Fine — the stack may have still deployed successfully |
-| `ExpiredTokenException` | Path B: lab session expired — start a new session and update all 3 credential secrets |
-| `AccessDenied: iam:CreateRole` | Path B: use `template-sandbox.yaml` with LabRole — ask Kiro to generate it |
+| `ExpiredToken` | Path B: SSO session expired. Sign in again and rerun `sam deploy` |
+| `AccessDenied: iam:CreateRole` | Path B: the sandbox blocks role creation. Ask your coach for an approved role or template variant |
 | `CAPABILITY_IAM` error | Ensure deploy.yml has `--capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM` (both flags) |
 | `samconfig.toml` version error | Delete `samconfig.toml` — it causes version key errors in CI. All config goes in `deploy.yml`. |
 | `No changes to deploy` | Fine — your stack is already up to date |
 
 ---
 
-## 7.5 After Deployment — Set Up API Key Protection and Cost Controls
+## 7.5 After Deployment — Authentication, Quota and Cost Controls
 
-**What this does:** Right now your API is open — anyone who finds the URL can call it.
-An API key is like a password your frontend sends with every request. API Gateway checks
-for it and blocks anyone who does not have it.
+**What this does:** Your API must not be open to everyone. Be clear about what each control does:
 
-We also set throttling limits (from Step 2.11) and Lambda concurrency limits (from Step 2.12)
-here, now that your API exists.
+- **Real authentication:** a Cognito user pool, a Lambda authorizer or IAM. This is what decides who may call the API.
+- **Usage plan + API key:** a **quota and throttle** tool only. An API key in browser JavaScript is
+  **not authentication** and **not cost control**, because anyone can read it from the page.
+- **WAF rate limit** (Step 9) and the **AWS Budget** (Step 2.11) limit the damage from abuse.
+
+Ideally all of this is defined in your SAM template (see `reference-template.yaml`). To check or adjust by hand:
 
 ### Step 1 — Find your API in API Gateway
 
 1. In the AWS Console search bar, type **API Gateway** and click it
-2. Click on your API name (e.g. `my-app-api` or `health-tracker-api`)
+2. Click on your REST API name (e.g. `my-app-api`)
 
-   > 📸 **Screenshot:** The API Gateway console shows a list of APIs. Click your app's API name.
+### Step 2 — Check the Usage Plan
 
-### Step 2 — Create a Usage Plan
+3. In the left sidebar, click **Usage plans** and open your plan
+4. Confirm throttling **Rate 10**, **Burst 20** and a monthly **Quota** (for example 10,000 requests)
+5. Confirm your stage (`prod`) is attached
 
-A **usage plan** sets the rate limits and links them to your API key.
+### Step 3 — Make sure the API is not open
 
-3. In the left sidebar, click **Usage Plans** → **Create usage plan**
-4. Fill in:
-   - **Name:** `my-app-plan`
-   - **Throttling — Rate:** `10` (requests per second)
-   - **Throttling — Burst:** `20` (maximum short spike)
-   - **Quota:** Leave unchecked
-5. Click **Next**
+6. Open a method → **Method request** and confirm **Authorization** is set to your Cognito authorizer,
+   Lambda authorizer or IAM (not `NONE`)
+7. Redeploy the stage after any change
 
-   > 📸 **Screenshot:** The usage plan form shows fields for Name, Rate, and Burst.
-   > Enter 10 and 20 respectively.
-
-### Step 3 — Add your API stage to the plan
-
-6. Click **Add API Stage**
-7. For **API**, select your app's API
-8. For **Stage**, select `prod`
-9. Click the checkmark to confirm → **Next**
-
-### Step 4 — Create an API Key
-
-10. Click **Create API Key and add to Usage Plan**
-11. **Name:** `my-app-key`
-12. **API key:** select **Auto Generate**
-13. Click **Save**
-
-### Step 5 — Copy the API key value and update GitHub
-
-14. Click on the key name `my-app-key` in the list
-15. Click **Show** next to the API key value
-16. Copy the key value
-
-    > ⚠️ Go back to GitHub → Settings → Secrets → `API_KEY` and update the value
-    > to match this auto-generated key. The frontend needs to send this exact value.
-
-    > 📸 **Screenshot:** The API key detail page shows the key value hidden with a "Show" link.
-    > Click Show, then copy the full value.
-
-### Step 6 — Require the API key on your API methods
-
-17. Go back to your API → click a resource (like `/calorie-scanner`)
-18. Click on the **POST** method → **Method Request**
-19. Find **API Key Required** and set it to `true`
-20. Repeat for each POST method in your API
-21. Click **Actions** → **Deploy API** → select `prod` stage → **Deploy**
-
-    > 💡 After this, any request without the correct `x-api-key` header gets a 403 Forbidden
-    > response. Your frontend already sends this header because Kiro included it.
+> ⚠ Do not paste the API key into a public repository. If you use an API key for quota, let API Gateway
+> generate it, and treat it as public information.
+> The integration timeout for a REST API is 29 seconds by default. Do not raise the Lambda timeout past that.
 
 ### Step 7 — Set Lambda Reserved Concurrency
 
@@ -163,68 +125,14 @@ A **usage plan** sets the rate limits and links them to your API key.
 
 ---
 
-## 7.6 Set Up CloudWatch Alarms
+## 7.6 Log Retention and Optional Alarms
 
-**What this does:** A CloudWatch alarm is like a smoke detector for your app.
-You set a threshold (e.g. "more than 5 errors in 5 minutes") and AWS sends you an email
-if that threshold is crossed. Without alarms, you only find out something is wrong
-when a user complains.
+1. In **CloudWatch → Log groups**, open each Lambda log group and set **Retention** to 14 days
+   (or set `RetentionInDays` in the SAM template)
+2. Optional: create an alarm on Lambda **Errors** greater than 5, with an SNS email topic. Confirm the
+   subscription email. An alarm on API Gateway **5XXError** works the same way
 
-### Step 1 — Open CloudWatch
-
-1. In the AWS Console search bar, type **CloudWatch** and click it
-
-### Step 2 — Create a Lambda error alarm
-
-2. In the left sidebar, click **Alarms** → **All alarms** → **Create alarm**
-3. Click **Select metric** → **Lambda** → **By Function Name**
-4. Find your Lambda function, check the box next to **Errors** → **Select metric**
-
-   > 📸 **Screenshot:** The metric browser shows Lambda functions. Check the "Errors"
-   > metric for your function and click "Select metric".
-
-5. Under **Conditions**, set:
-   - **Threshold type:** Static
-   - **Whenever Errors is:** Greater than `5`
-   - **Datapoints to alarm:** 1 out of 1
-6. Click **Next**
-
-### Step 3 — Set up email notification
-
-7. Under **Notification**, click **Create new topic**
-8. **Topic name:** `my-app-alerts`
-9. **Email endpoints:** enter your email address
-10. Click **Create topic** → **Next**
-
-    > ⚠️ AWS will send you a confirmation email. You must click the link in that email
-    > to activate the notification. Check your inbox (and spam folder).
-
-### Step 4 — Name and create the alarm
-
-11. **Alarm name:** `my-app-lambda-errors`
-12. Click **Next** → **Create alarm**
-
-    > 📸 **Screenshot:** The new alarm appears in the alarms list with status "OK" (green).
-    > This means no errors are happening right now — good!
-
-### Step 5 — Create an API Gateway 5xx alarm
-
-13. Repeat steps 2–12, but this time:
-    - Click **API Gateway** → **By Stage**
-    - Select your API and `prod` stage, check **5XXError**
-    - Set threshold to greater than `5`
-    - Name it: `my-app-api-errors`
-
-    > 💡 A "5xx error" means your backend crashed while handling a request.
-    > Getting an email when this happens means you can fix problems before users notice.
-
-### Step 6 — Confirm your email subscription
-
-14. Check your inbox for a message from `AWS Notifications`
-15. Click the **Confirm subscription** link in the email
-
-    > 📸 **Screenshot:** The email has subject "AWS Notification - Subscription Confirmation"
-    > and a blue "Confirm subscription" link. Click it.
+Your Budget from Step 2.11 is the required cost alert; alarms are an optional extra.
 
 ---
 
@@ -284,10 +192,9 @@ Before moving on, you should have:
 - [ ] Deployment triggered from the Actions tab
 - [ ] All steps show green ✅ checkmarks
 - [ ] No red ✗ errors
-- [ ] API Gateway usage plan created (rate: 10, burst: 20)
-- [ ] API key created, value copied to GitHub `API_KEY` secret
-- [ ] API key required on all API methods and API redeployed
+- [ ] API Gateway usage plan (rate 10, burst 20, monthly quota) attached to the stage
+- [ ] Methods require real authorization (Cognito / authorizer / IAM), not just an API key
 - [ ] Lambda reserved concurrency set to 5 per function
-- [ ] CloudWatch alarm created for Lambda errors (email notification confirmed)
-- [ ] CloudWatch alarm created for API 5xx errors
+- [ ] Log retention set on Lambda log groups
+- [ ] (Optional) CloudWatch alarms for Lambda errors and API 5xx
 - [ ] (Optional) Staging workflow created

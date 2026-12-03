@@ -10,12 +10,11 @@ You do not need to understand code to use GitHub for this tutorial.
 
 ## Before You Start This Step
 
-- [ ] You have completed Step 3 (Bedrock model access granted)
-- [ ] You have your AWS Access Key ID, Secret Access Key, and S3 bucket name from Step 2 saved somewhere
+- [ ] You have completed Step 3 (Bedrock models confirmed)
+- [ ] You have the deploy role ARN from Step 2.8 (Path A)
 
-> 💡 **Coming up in Step 6:** After uploading your files, you will add your AWS credentials
-> to GitHub as "secrets." You will also add an `API_KEY` (a password for your app's backend)
-> and an `AWS_REGION` variable. Keep your saved values handy.
+> 💡 **Coming up in Step 6:** you will add two repository **variables** (`AWS_REGION`, `AWS_ROLE_ARN`).
+> There are no access keys or secrets to store: GitHub Actions signs in to AWS with OIDC.
 
 ---
 
@@ -44,7 +43,7 @@ A "repository" (or "repo") is like a folder on GitHub that holds your app's file
 3. Fill in the form:
    - **Repository name:** `my-partyrock-app` (or any name you like)
    - **Description:** `My AI app sliced from PartyRock` (optional)
-   - **Visibility:** Select **Public** (required for free GitHub Actions minutes)
+   - **Visibility:** Select **Private**. Never commit API keys or Bearer keys. (Private repos include free Actions minutes on the Free plan.)
    - Check **Add a README file**
 
 4. Click **Create repository**
@@ -66,7 +65,7 @@ After creating the repo, you will see a page with:
 We will use:
 - **Code** tab — to upload files
 - **Actions** tab — to watch deployments run
-- **Settings** tab — to add your AWS credentials
+- **Settings** tab — to add the role ARN and region variables
 
 ---
 

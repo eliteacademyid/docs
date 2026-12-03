@@ -1,0 +1,64 @@
+# Reference only (last verified 2026-12). Save as .github/workflows/deploy.yml in a PRIVATE repo.
+# Uses GitHub OIDC: no access keys, no secrets. Placeholders are repository VARIABLES.
+#   AWS_ROLE_ARN = arn:aws:iam::<ACCOUNT_ID>:role/<DEPLOY_ROLE_NAME>   (least-privilege, trust limited to this repo/branch)
+#   AWS_REGION   = ap-southeast-5
+name: deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write   # required for OIDC
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: aws-actions/setup-sam@v2
+
+      - name: SAM build (packages only)
+        run: sam build --template infra/template.yaml
+
+      - name: SAM deploy (uploads artifacts and creates the stack)
+        run: |
+          sam deploy \
+            --stack-name my-partyrock-app \
+            --region "${{ vars.AWS_REGION }}" \
+            --resolve-s3 \
+            --capabilities CAPABILITY_IAM \
+            --parameter-overrides CognitoUserPoolArn=<COGNITO_USER_POOL_ARN> \
+            --no-confirm-changeset \
+            --no-fail-on-empty-changeset
+
+      - name: Read stack outputs
+        id: out
+        run: |
+          get() { aws cloudformation describe-stacks --stack-name my-partyrock-app \
+            --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          echo "bucket=$(get FrontendBucketName)" >> "$GITHUB_OUTPUT"
+          echo "dist=$(get DistributionId)" >> "$GITHUB_OUTPUT"
+          echo "site=$(get SiteUrl)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload frontend to the private bucket
+        run: aws s3 sync frontend/ "s3://${{ steps.out.outputs.bucket }}/" --delete
+
+      - name: Invalidate CloudFront cache
+        run: aws cloudfront create-invalidation --distribution-id "${{ steps.out.outputs.dist }}" --paths "/*"
+
+      - name: Print URLs
+        run: echo "Site=${{ steps.out.outputs.site }}"

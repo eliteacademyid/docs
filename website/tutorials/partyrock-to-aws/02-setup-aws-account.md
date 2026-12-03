@@ -3,9 +3,7 @@
 AWS (Amazon Web Services) is the cloud platform that will host your app.
 You need an account to use it.
 
-> ⚠️ **Cost note:** Everything in this tutorial stays within the AWS Free Tier.
-> You will need a credit card to sign up, but charges will be near $0 for a personal app
-> with low traffic. AWS charges only for what you use.
+> ⚠ **Cost note:** Amazon Bedrock is pay-per-use and has no free tier. For a low-traffic personal app expect cents to a few dollars per month, but only if you create a Budget first (Step 2.11). New-account credit offers change; check the current AWS offer.
 
 ---
 
@@ -48,7 +46,7 @@ You need an account to use it.
 
 ## 2.5 Choose a Support Plan
 
-1. Select **Basic support — Free**
+1. Select the **Free** support plan (the console now offers Free or Paid plans)
 2. Click **Complete sign up**
 
 ---
@@ -63,76 +61,80 @@ You need an account to use it.
 
 ---
 
-## 2.7 Create an IAM User for Deployments
+## 2.7 Secure the Root User (MFA)
 
-We do not use the root account for deployments — it is too powerful.
-Instead we create a limited user just for deploying your app.
-
-1. In the search bar, type **IAM** and click the first result
-2. In the left sidebar, click **Users** → **Create user**
-3. For **User name**, type: `github-deployer`
-4. Click **Next**
+1. Click your account name (top right) → **Security credentials**
+2. Under **Multi-factor authentication (MFA)** → **Assign MFA device** and follow the prompts
+3. Do not create access keys for the root user
 
 ---
 
-## 2.8 Attach Permissions to the IAM User
+## 2.8 Create a Least-Privilege Deploy Role for GitHub Actions (OIDC)
 
-1. Select **Attach policies directly**
-2. Search for and check each of these 6 policies:
+We do **not** create an IAM user with long-lived access keys, and we do not attach
+`IAMFullAccess`, `AmazonS3FullAccess` or `AmazonBedrockFullAccess`. GitHub Actions signs in
+with a short-lived token (OpenID Connect) and assumes a role that you scope to this one app.
 
-   - `AWSCloudFormationFullAccess`
-   - `AWSLambda_FullAccess`
-   - `IAMFullAccess`
-   - `AmazonAPIGatewayAdministrator`
-   - `AmazonS3FullAccess`
-   - `AmazonBedrockFullAccess`
+1. IAM → **Identity providers** → **Add provider** → **OpenID Connect**
+   - Provider URL: `https://token.actions.githubusercontent.com`
+   - Audience: `sts.amazonaws.com`
+2. IAM → **Roles** → **Create role** → **Web identity** → choose that provider
+   - Restrict the trust policy `sub` condition to your repository, e.g.
+     `repo:YOUR_GITHUB_USER/YOUR_REPO:ref:refs/heads/main`
+3. Attach a customer-managed policy that allows only what the SAM stack needs
+   (CloudFormation for this stack name, Lambda, API Gateway, DynamoDB, S3 and CloudFront for
+   this app's resources, IAM role actions limited to this stack's roles). Ask Kiro to draft it,
+   then review it yourself. Never attach `*FullAccess` policies.
+4. Copy the role ARN. You will use it in Step 6.
 
-   > 📸 **Screenshot:** Each policy appears as a row with a checkbox. Check all 6.
+A reference workflow is in `reference-deploy.yml.txt` and a reference template in `reference-template.yaml`.
 
-3. Click **Next** → **Create user**
-
----
-
-## 2.9 Create an Access Key for the IAM User
-
-1. Click on the **github-deployer** user → **Security credentials** tab
-2. Scroll to **Access keys** → **Create access key**
-3. Select **Application running outside AWS** → **Next** → **Create access key**
-4. Copy and save both values:
-   - **Access key ID** — looks like `AKIAIOSFODNN7EXAMPLE`
-   - **Secret access key** — long random string
-
-   > ⚠️ The secret access key is only shown once. Save it now before closing this page.
-
-5. Click **Done**
+> 💡 **Sandbox (ISB) users:** you usually cannot create IAM roles or identity providers in a
+> sandbox account. Skip this step and deploy with `sam deploy` from Kiro or CloudShell using
+> your SSO credentials (see the redeploy guide). Do not put sandbox credentials in GitHub secrets.
 
 ---
 
-## 2.10 Create an S3 Bucket for Deployment Artifacts
+## 2.9 Do Not Create Access Keys
 
-SAM (the deployment tool) needs a place to store files during deployment.
-
-1. Search for **S3** → **Create bucket**
-2. **Bucket name:** `yourname-sam-deploy-2024` (must be globally unique)
-3. **Region:** US East (N. Virginia) us-east-1
-4. Leave all other settings as default → **Create bucket**
-5. Save the bucket name — you will need it later
+There is nothing to save in this step. With OIDC there is no access key ID or secret access key.
+If you ever created one by mistake, delete it in IAM → Users → Security credentials.
 
 ---
 
-## 2.11 Set API Gateway Throttling Limits
+## 2.10 SAM Deployment Artifacts
+
+`sam deploy --resolve-s3` (or `sam deploy --guided`) creates and manages the artifact bucket
+for you in the same region as the stack (**ap-southeast-5**). You do not need to create one by hand.
+Note that `sam deploy` (not `sam build`) is the command that uploads artifacts.
+
+---
+
+## 2.10b Set API Gateway Throttling Limits
 
 **What this does in plain English:** Throttling is like a bouncer at a door — it limits how many
 requests can hit your app per second. Without it, a sudden spike in traffic (or someone
 accidentally hammering your app in a loop) could run up your AWS bill.
 
-We will set this up in Step 7.5 after deployment. For now, note these target values:
+We define these values in the SAM template (usage plan) and set them in Step 7.5. For now, note these target values:
 
 - **Rate limit:** 10 requests per second
 - **Burst limit:** 20 requests (short spikes allowed up to this number)
 
 > 💡 For a personal app with a handful of users, 10 requests/second is generous.
-> A single person generates maybe 1–2 requests per second at most.
+>
+> ⚠ A usage plan and API key only limit **quota**. An API key placed in browser JavaScript is
+> **not authentication** and **not cost control**: anyone can read it. Protect the API with a Cognito
+> user pool, a Lambda authorizer or IAM, and add a WAF rate limit and an AWS Budget (next step).
+
+---
+
+## 2.11 Create an AWS Budget (Required)
+
+1. Search for **Billing and Cost Management** → **Budgets** → **Create budget**
+2. Choose **Customized (advanced)** → **Cost budget** → monthly, amount **$5–10**
+3. Add an email alert at 80% of actual spend and one at 100% forecasted
+4. Create the budget before you deploy anything
 
 ---
 
@@ -152,47 +154,17 @@ We will set this up in Step 7.5 after deployment.
 
 ---
 
-## 2.13 Add a Lifecycle Rule to Your SAM Artifacts Bucket
+## 2.13 Region
 
-Every time you deploy, SAM uploads a copy of your code to the S3 bucket from step 2.10.
-Over time these old copies pile up. A **lifecycle rule** automatically deletes files older than 30 days.
+Use **ap-southeast-5 (Malaysia)** for this tutorial. Check the top-right corner of the console.
+The IAM Identity Center / Kiro sign-in region stays **ap-southeast-1**; that is only where you log in.
 
-1. In the AWS Console, go to **S3** → click your SAM deploy bucket
-2. Click the **Management** tab → **Create lifecycle rule**
-
-   > 📸 **Screenshot:** The Management tab shows a "Lifecycle rules" section with a "Create lifecycle rule" button.
-
-3. **Lifecycle rule name:** `expire-old-artifacts`
-4. Under **Rule scope**, select **Apply to all objects in the bucket**
-   (check the confirmation box that appears)
-5. Under **Lifecycle rule actions**, check **Expire current versions of objects**
-6. **Days after object creation:** `30`
-7. Click **Create rule**
-
-   > 📸 **Screenshot:** The new rule appears in the lifecycle rules list with status "Enabled".
-
-> 💡 This is a "set it and forget it" step. AWS automatically cleans up old deployment files every 30 days.
-
----
-
-## 2.14 Make Your AWS Region a GitHub Variable
-
-Instead of hardcoding `us-east-1` in your deployment files, we store it as a **GitHub variable**.
-This makes it easy to change later without hunting through code files.
-
-**Secret vs Variable:**
-- **Secret** — hidden value like a password (for credentials)
-- **Variable** — visible configuration value (for settings like region names)
-
-The region is not sensitive, so it goes in a variable. You will add it in Step 6.5.
-For now, note the value:
-
-| Variable Name | Value |
+| Setting | Value |
 |---|---|
-| `AWS_REGION` | `us-east-1` |
+| Stack and app region | `ap-southeast-5` |
+| `AWS_REGION` GitHub variable | `ap-southeast-5` |
 
-> 💡 If your lab or account uses a different region, use that value instead.
-> Check the top-right corner of the AWS Console to see your current region.
+*Last verified: 2026-12.*
 
 ---
 
@@ -201,10 +173,9 @@ For now, note the value:
 Before moving on, you should have:
 - [ ] AWS account created and verified
 - [ ] Signed in to the AWS Console
-- [ ] IAM user `github-deployer` created with all 6 policies attached
-- [ ] Access Key ID saved somewhere safe
-- [ ] Secret Access Key saved somewhere safe
-- [ ] S3 bucket created, bucket name saved
-- [ ] S3 lifecycle rule created on the SAM bucket (expire after 30 days)
+- [ ] MFA enabled on the root user
+- [ ] $5–10 AWS Budget with email alert created
+- [ ] OIDC provider and least-privilege deploy role created (Path A), role ARN saved
+- [ ] No access keys created
 - [ ] Noted throttling and concurrency values for Step 7
-- [ ] Noted that `AWS_REGION` will be added as a GitHub variable in Step 6
+- [ ] Region set to `ap-southeast-5`

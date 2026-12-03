@@ -53,7 +53,6 @@ Participants deploy their application to AWS using a guided, automated process. 
 | Foundation Model Access | Managed access to leading AI models for text generation, analysis, and conversation |
 | Image Generation | AI-powered image creation from text descriptions |
 | Cross-Region Inference | Built-in reliability and availability across AWS regions |
-| Streaming Responses | Real-time, token-by-token output delivery for natural user experience |
 | Pay-Per-Use Pricing | No upfront commitment — cost scales with actual usage |
 | Enterprise Security | IAM integration with least-privilege access scoped to specific models |
 
@@ -70,13 +69,13 @@ Participants gain practical understanding of:
 User's Browser
       │  HTTPS
       ▼
-Amazon CloudFront (CDN + Security)
+Amazon CloudFront (HTTPS, Origin Access Control)
       │
       ▼
-Amazon S3 (Static Website Hosting)
+Amazon S3 (private bucket)
       │
       ▼
-AWS Lambda (Serverless Compute + Streaming)
+API Gateway (REST API) + AWS Lambda
       │
       ▼
 Amazon Bedrock (Foundation Model Inference)
@@ -88,7 +87,8 @@ Amazon Bedrock (Foundation Model Inference)
 |---|---|
 | **Amazon Bedrock** | AI model inference — the brain that generates all responses |
 | **AWS Lambda** | Serverless compute — runs backend logic without managing servers |
-| **Amazon S3** | Static hosting — stores and serves the web application |
+| **Amazon S3** | Private bucket — stores the web application (served via CloudFront) |
+| **Amazon API Gateway** | REST API in front of Lambda (usage plan, authorizer) |
 | **Amazon CloudFront** | Content delivery — provides HTTPS and global performance |
 | **AWS IAM** | Security — enforces least-privilege access controls |
 | **Amazon CloudWatch** | Observability — monitoring, logging, and automated alerting |
@@ -100,8 +100,8 @@ Amazon Bedrock (Foundation Model Inference)
 
 1. **AI Application Architecture** — How a user request flows from browser to AI model and back
 2. **Cloud Infrastructure** — Serverless computing, static hosting, content delivery, API security
-3. **Security Fundamentals** — API protection, access control, input validation, rate limiting
-4. **Cost Governance** — Billing awareness, usage throttling, concurrency controls
+3. **Security Fundamentals** — API authentication, access control, input validation, rate limiting
+4. **Cost Governance** — Budgets, usage throttling, concurrency controls
 5. **Operational Excellence** — Automated deployment, monitoring, alerting, and lifecycle management
 6. **AI Model Management** — Prompt engineering, model selection, inference configuration
 
@@ -111,11 +111,11 @@ Amazon Bedrock (Foundation Model Inference)
 
 | Usage Level | Estimated Monthly Cost |
 |---|---|
-| Personal use (low traffic) | Near zero (AWS Free Tier) |
+| Personal use (low traffic) | Cents (Bedrock is pay-per-use; no free tier) |
 | Small audience | ~$1–3 |
 | Medium audience | ~$10–20 |
 
-Primary cost driver is Amazon Bedrock inference. All other services are negligible at personal-app scale. Built-in billing alarms ensure participants are never surprised.
+Primary cost driver is Amazon Bedrock inference. All other services are negligible at personal-app scale. A required AWS Budget alert helps ensure participants are never surprised. Figures are rough estimates (last verified 2026-12).
 
 ---
 
@@ -138,7 +138,7 @@ After completing the journey, participants can independently:
 
 - **Update** their application through natural-language requests to Kiro
 - **Add features** by describing new capabilities in plain English
-- **Monitor** application health via dashboards and automated alerts
+- **Monitor** application health via logs, optional alarms and a Budget alert
 - **Scale** by adjusting capacity and performance controls
 - **Secure** with web application firewall, custom domains, and HTTPS
 - **Manage lifecycle** — clean deletion or instant redeployment at any time

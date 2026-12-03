@@ -7,7 +7,7 @@ No Python, no server, no installation. Just open the file in a browser.
 
 ```
 Browser (index.html on your computer)
-      │  fetch() + API key
+      │  fetch() + auth token (never a hard-coded key)
       ▼
 Your API Gateway (already deployed)
       │
@@ -19,9 +19,9 @@ Lambda → Bedrock (Claude AI)
 
 ## Prerequisites
 
-- [ ] Backend already deployed (from the main tutorial Steps 1–7)
-- [ ] Your API URL (from GitHub Actions → Print URLs)
-- [ ] Your API key (from Step 7.5 of the main tutorial)
+- [ ] Backend already deployed (from the main tutorial Steps 1–7), in ap-southeast-5
+- [ ] Your API URL (from the stack outputs or the Print URLs step)
+- [ ] A way to sign in (Cognito user or your authorizer token). Do not paste long-lived keys into the HTML
 
 ---
 
@@ -38,4 +38,4 @@ Lambda → Bedrock (Claude AI)
 
 ## Cost
 
-$0 for running locally. Your deployed backend still costs ~$0.003 per AI request.
+Running the file locally is free. Your deployed backend is pay-per-use (Bedrock has no free tier), so keep your AWS Budget. *Last verified: 2026-12.*

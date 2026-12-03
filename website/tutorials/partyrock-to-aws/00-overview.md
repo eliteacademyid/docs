@@ -7,7 +7,7 @@ that anyone can visit — not just people with a PartyRock account.
 
 This tutorial walks you through every single step, with no coding experience required.
 By the end, your app will be live on the internet, powered by real AWS services,
-secured with an API key, monitored with alarms, and served over HTTPS.
+protected with real authentication (Cognito or a Lambda authorizer), a usage plan for quota, an AWS Budget alert, and served over HTTPS only.
 
 ---
 
@@ -27,10 +27,10 @@ BEFORE (PartyRock)                    AFTER (Your Real App)
 ─────────────────────                 ──────────────────────
 PartyRock platform          →         Your own website (S3 + CloudFront)
 PartyRock widgets           →         Web page with forms
-PartyRock AI calls          →         AWS Lambda functions (Flask, streaming)
+PartyRock AI calls          →         AWS Lambda functions behind API Gateway (REST API)
 Amazon Bedrock (hidden)     →         Amazon Bedrock (yours, scoped)
 No custom domain            →         Your own URL + HTTPS
-No cost controls            →         API key + throttling + alarms
+No cost controls            →         AWS Budget + usage plan + WAF rate limit
 ```
 
 ---
@@ -39,36 +39,42 @@ No cost controls            →         API key + throttling + alarms
 
 ```
 User's Browser
-      │  HTTPS
-      ▼
-CloudFront (CDN + HTTPS)
-      │
-      ▼
-S3 Bucket (static website — index.html)
-      │  streaming fetch() calls
-      ▼
-Lambda Function URLs (streaming, one per AI widget)
-      │
-      ├── text-generation widgets  ──►  Flask Lambda  ──►  Bedrock (Claude 3 Haiku (older alternative))
-      ├── chatbot widgets          ──►  Flask Lambda  ──►  Bedrock (Claude 3 Haiku (older alternative))
-      └── image-generation widgets ──►  Lambda        ──►  Bedrock (Nova Canvas)
+      |  HTTPS only (HTTP redirects to HTTPS)
+      v
+CloudFront (CDN + HTTPS, Origin Access Control)
+      |
+      v
+S3 Bucket (private, Block Public Access ON; index.html)
+      |  fetch() calls with a Cognito / authorizer token
+      v
+API Gateway REST API (usage plan for quota, WAF rate limit)
+      |
+      v
+Lambda (Python, execution role scoped to exact model ARNs)
+      |
+      +-- text-generation widgets  -->  Bedrock (Claude Haiku 4.5)
+      +-- chatbot widgets          -->  Bedrock (Claude Haiku 4.5) + DynamoDB history (TTL)
+      +-- image-generation widgets -->  Bedrock (Nova Canvas)
 
 Supporting services:
-  DynamoDB  ──►  Chat session history (chatbot apps)
-  CloudWatch ──►  Alarms + logs + dashboard
-  IAM Role  ──►  Scoped to specific model ARNs only
+  DynamoDB    -->  Chat session history (chatbot apps)
+  CloudWatch  -->  Logs (set a retention period)
+  AWS Budgets -->  Spend alert (required)
+  IAM Role    -->  Scoped to the exact model / inference-profile ARNs you use
 ```
 
-> 💡 Text and chatbot Lambdas use **Lambda Function URLs** with streaming — responses
-> appear token by token as Claude generates them. Image generation uses a standard
-> Lambda handler. API Gateway is only used for image widgets.
+> 💡 **Region:** this tutorial uses **ap-southeast-5 (Malaysia)**. Lambda Function URLs are
+> not available there, so the app uses an API Gateway **REST API** + Lambda. The IAM Identity
+> Center / Kiro login region stays **ap-southeast-1 (Singapore)**; that is only the sign-in region.
+> The REST API integration timeout is 29 seconds by default (it can be raised on request).
+> *Last verified: 2026-12.*
 
 ---
 
 ## Choose Your Path
 
 ### Path A — Personal AWS Account
-Create your own AWS account. Full control, permanent deployment, near-zero cost on free tier.
+Create your own AWS account. Full control, permanent deployment, low cost at personal scale (Bedrock is pay-per-use, no free tier).
 Requires a credit card for sign-up.
 
 ### Path B — AWS Lab / Sandbox Environment
@@ -83,9 +89,9 @@ See `02b-sandbox-environment.md` for the sandbox-specific steps.
 
 | Service | What it does | Plain English |
 |---|---|---|
-| Amazon Bedrock | Runs the AI (Claude 3 Haiku (older alternative)) | The brain |
-| AWS Lambda | Runs your code (Flask, streaming) | The worker |
-| Lambda Function URLs | Connects website to Lambda | The door |
+| Amazon Bedrock | Runs the AI (Claude Haiku 4.5) | The brain |
+| AWS Lambda | Runs your code (Python) | The worker |
+| API Gateway (REST API) | Connects website to Lambda | The door |
 | Amazon S3 | Hosts your website files | The shelf |
 | CloudFront | Delivers your site over HTTPS | The secure courier |
 | GitHub Actions | Deploys everything automatically | The robot helper |
@@ -100,18 +106,17 @@ See `02b-sandbox-environment.md` for the sandbox-specific steps.
 | 1 | Read your PartyRock app widgets | 10 min | |
 | 2 | Set up your AWS account | 20 min | Path A only |
 | 2b | Sandbox environment guide | 20 min | Path B only |
-| 3 | Enable Bedrock, tighten IAM, CloudWatch dashboard | 25 min | |
+| 3 | Bedrock models + use case form, tighten IAM | 25 min | |
 | 4 | Create a GitHub account and repository | 10 min | |
 | 5 | Upload code + security + UX improvements | 25 min | |
-| 6 | Add credentials + API key to GitHub | 15 min | Path B: 5 secrets |
-| 7 | Deploy + API key + alarms + staging | 25 min | |
+| 6 | Set up GitHub Actions OIDC (no long-lived keys) | 15 min | Path B: deploy with `sam deploy` instead |
+| 7 | Deploy + usage plan + log retention | 25 min | |
 | 8 | Visit, test, and monitor your live app | 20 min | |
-| 9 | HTTPS, custom domain, WAF, advanced features | 20–45 min | CloudFront recommended |
+| 9 | CloudFront hardening, custom domain, WAF, advanced features | 20–45 min | HTTPS is required |
 | 10 | Update your app after it's live | 5 min | |
 | 11 | Delete your app (cleanup) | 5 min | Optional |
 
-Total estimated time: **~3 hours** for a complete, production-ready deployment
-Quick path (Steps 0–8 only, skip security hardening): **~2 hours**
+Total estimated time: **~2 hours** for the full tutorial (redeploy to a new sandbox: ~20–30 min; local version: ~10 min)
 
 ---
 
@@ -119,15 +124,15 @@ Quick path (Steps 0–8 only, skip security hardening): **~2 hours**
 
 | Usage level | Monthly cost |
 |---|---|
-| Personal app, <100 requests/day | ~$0 (free tier covers it) |
+| Personal app, <100 requests/day | Cents per month (Bedrock is pay-per-use) |
 | Small audience, ~1,000 requests/day | ~$1–3/month |
 | Medium audience, ~10,000 requests/day | ~$10–20/month |
 | High traffic, ~100,000 requests/day | ~$80–150/month |
 
-The main cost driver is Bedrock (Claude) — roughly $0.003 per request.
-Lambda, API Gateway, and S3 are negligible at personal-app scale.
+The main cost driver is Bedrock (pay-per-token; the figures above are rough estimates, check current model pricing).
+Lambda, API Gateway, and S3 are small at personal-app scale. If you add WAF: web ACL ≈ $5/month + $1/month per rule + per-request charges.
 
-> ⚠️ Always set a billing alarm (Step 8.7) so you are never surprised.
+> ⚠️ **Required:** create a $5–10 AWS Budget with an email alert (Step 2.11) before deploying anything. *Last verified: 2026-12.*
 
 ---
 
@@ -137,7 +142,7 @@ You need:
 - [ ] A PartyRock app you want to convert
 - [ ] An email address (for GitHub account)
 - [ ] A web browser (Chrome or Firefox recommended)
-- [ ] **Path A only:** A credit card (AWS free tier — charges are near zero)
+- [ ] **Path A only:** A credit card (Bedrock is pay-per-use; set a Budget)
 - [ ] **Path B only:** Access to your lab/sandbox environment credentials panel
 
 ---
@@ -148,21 +153,21 @@ You need:
 
 **Step 1 — Read Widgets:** Open each widget's edit panel in PartyRock and write down the exact settings. These become your Lambda prompts.
 
-**Step 2 — AWS Account:** Create account, IAM user, S3 bucket, lifecycle rule. Plan throttling and concurrency limits.
+**Step 2 — AWS Account:** Create account, enable MFA, create a Budget, create a least-privilege deploy role (OIDC). Plan throttling and concurrency limits.
 
-**Step 3 — Bedrock + IAM + Monitoring:** Enable Claude, scope IAM to specific model ARN, create CloudWatch dashboard.
+**Step 3 — Bedrock + IAM + Monitoring:** Confirm models (auto-enabled on first use; Anthropic needs the one-time use case form), scope IAM to the exact model ARNs.
 
 **Step 4 — GitHub:** Create account and repository.
 
-**Step 5 — Upload + Harden:** Upload files, add input protection, requirements.txt, favicon, markdown rendering, character counters.
+**Step 5 — Upload + Harden:** Upload files, add input protection, requirements.txt, favicon, markdown rendering (sanitized with DOMPurify), character counters.
 
-**Step 6 — Credentials:** Add AWS secrets, region variable, and API key to GitHub.
+**Step 6 — Credentials:** Configure GitHub Actions OIDC (role to assume, no access keys). Keep the app repo **private** and never commit keys.
 
-**Step 7 — Deploy + Protect:** Run deployment, set up API key + usage plan, Lambda concurrency, CloudWatch alarms, optional staging.
+**Step 7 — Deploy + Protect:** Run deployment, usage plan (quota only, not authentication), Lambda concurrency, log retention, optional staging.
 
-**Step 8 — Test + Monitor:** Test all features, check logs, set billing alarm, understand slow responses.
+**Step 8 — Test + Monitor:** Test all features, check logs, check the Budget, understand slow responses.
 
-**Step 9 — Production-Ready:** Add CloudFront (HTTPS), optional custom domain, WAF, DynamoDB chat persistence, large file uploads.
+**Step 9 — Production-Ready:** Harden CloudFront (S3 REST origin + OAC, HTTPS redirect), optional custom domain, WAF rate limit, DynamoDB chat persistence with TTL, large file uploads.
 
 **Step 10 — Update Your App:** How to make changes and redeploy after your app is live.
 
