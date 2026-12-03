@@ -169,6 +169,7 @@
   <a href="/tutorials/index.html" class="logo">🤖 Deploy with Kiro</a>
   <span class="nav-section">Steps</span>
   <a href="#before">Before you start</a>
+  <a href="#screenshots">Get PartyRock screenshots</a>
   <a href="#step0">0. Set up your computer</a>
   <a href="#step1">1. Open your sandbox</a>
   <a href="#step2">2. Make a project folder</a>
@@ -205,9 +206,64 @@
   <ul class="checklist">
     <li>Kiro is installed and you are signed in with <strong>Your organization</strong> (<a href="/guides/kiro-login.html">Kiro Login guide</a>)</li>
     <li>You have an <strong>Active</strong> sandbox lease (<a href="/guides/aws-sandbox.html">AWS Sandbox guide</a>)</li>
-    <li>You have screenshots of your PartyRock app and of each widget's ✏ edit panel</li>
+    <li>You have screenshots of your PartyRock app and of each widget's ✏ edit panel, plus a <code>widgets.txt</code> file (<a href="#screenshots">how to make them</a>)</li>
   </ul>
   <div class="warning"><strong>Approve with care.</strong> Kiro runs commands with your sandbox permissions. Keep Kiro in <strong>Supervised</strong> mode and read each command before you click Approve. Never paste access keys, passwords or tokens into the chat. Kiro usage spends your Kiro credits.</div>
+
+
+  <!-- SCREENSHOTS -->
+  <h3 id="screenshots">Get Your PartyRock Screenshots and Prompts</h3>
+  <p>Kiro rebuilds your app from what it sees. Good screenshots and the exact prompt text give Kiro everything it needs. This takes about 10 minutes.</p>
+  <ol>
+    <li>Make a folder named <code>partyrock</code> on your Desktop. Save everything below in it.</li>
+    <li>Open <a href="https://partyrock.aws" target="_blank" rel="noopener">partyrock.aws</a>, sign in and open your app. Is it someone else's app? Click <strong>Remix</strong> first to get your own copy.</li>
+    <li>Fill in the inputs with a real example and run the app once, so every output box shows an answer.</li>
+    <li><strong>Screenshot the whole app</strong> with its answers. Save it as <code>01-app.png</code>. Too long for one screen? Zoom out (<code>Ctrl</code>/<code>Cmd</code> + <code>-</code>) or take two shots: <code>01a-app.png</code>, <code>01b-app.png</code>.</li>
+    <li>Click <strong>Edit</strong> (top right). For each widget, click its <strong>✏ edit icon</strong>. A panel opens with the widget's settings.</li>
+    <li><strong>Screenshot each panel.</strong> Name it by order and title, for example <code>02-topic.png</code>, <code>03-summary.png</code>. Is the prompt long? Scroll inside the panel and take a second shot.</li>
+    <li>For each AI widget, <strong>copy the prompt text</strong> (select it, <code>Ctrl</code>/<code>Cmd</code> + <code>C</code>) and paste it into <code>widgets.txt</code>, using the form below. Kiro reads text exactly; it can misread small text in a picture.</li>
+  </ol>
+
+  <table>
+    <tr><th>Widget type</th><th>The panel screenshot must show</th></tr>
+    <tr><td>User Input</td><td>Title and placeholder text</td></tr>
+    <tr><td>Text Generation ✨</td><td>Title, the full prompt, and the widgets it uses (the <code>@</code> names in the prompt)</td></tr>
+    <tr><td>Chatbot 💬</td><td>Title, the full prompt, and the widgets it uses</td></tr>
+    <tr><td>Document 📄</td><td>Title and the file types it accepts</td></tr>
+    <tr><td>Image Generation 🖼️</td><td>Title and prompt. Kiro will stop and ask you about this widget (image models are not offered in Malaysia)</td></tr>
+  </table>
+
+  <div class="prompt-head"><span>widgets.txt — one block per widget</span><button class="copy-btn" data-target="widgets-template">📋 Copy</button></div>
+<pre><code id="widgets-template">Widget 1
+Type: User Input
+Title: Topic
+Placeholder: e.g. photosynthesis
+
+Widget 2
+Type: Text Generation
+Title: Simple Explanation
+Uses: @Topic
+Prompt:
+Explain @Topic to a 12-year-old in 5 short sentences.
+
+Widget 3
+Type: Text Generation
+Title: Quiz
+Uses: @Topic, @Simple Explanation
+Prompt:
+Write 3 multiple-choice questions about @Topic based on @Simple Explanation.</code></pre>
+
+  <table>
+    <tr><th>Screenshot keys</th><th>Windows</th><th>Mac</th></tr>
+    <tr><td>Pick an area</td><td><code>Win</code> + <code>Shift</code> + <code>S</code>, then click the preview to save it</td><td><code>Cmd</code> + <code>Shift</code> + <code>4</code>, then drag (saved to Desktop)</td></tr>
+    <tr><td>More options</td><td>Snipping Tool app</td><td><code>Cmd</code> + <code>Shift</code> + <code>5</code></td></tr>
+  </table>
+  <div class="warning">Screenshots are sent to Kiro. Before you take them, remove names, emails or other personal data from the example inputs.</div>
+  <ul class="checklist">
+    <li><code>01-app.png</code>: the whole app with answers</li>
+    <li>One panel screenshot per widget, prompts fully visible</li>
+    <li><code>widgets.txt</code> with every widget, its title, prompt and <code>@</code> references</li>
+  </ul>
 
   <!-- STEP 0 -->
   <h3 id="step0">Step 0 — Prompt 0: Set Up Your Computer</h3>
@@ -252,6 +308,7 @@ Finish with a table: tool, version, OK or problem. Do not run any AWS command th
   <h3 id="step2">Step 2 — Make a Project Folder and Open It in Kiro</h3>
   <ol>
     <li>Create an empty folder, for example <code>my-partyrock-app</code>.</li>
+    <li>Move your <code>partyrock</code> folder (screenshots and <code>widgets.txt</code>) into it.</li>
     <li>In Kiro: <strong>File → Open Folder</strong> → choose that folder.</li>
     <li>Open the Kiro chat panel. Check that the mode switch shows <strong>Supervised</strong>, not Autopilot.</li>
   </ol>
@@ -261,14 +318,14 @@ Finish with a table: tool, version, OK or problem. Do not run any AWS command th
   <ol>
     <li>Fill in the two lines at the top of the prompt: your app name and what it does.</li>
     <li>Paste the prompt into the Kiro chat.</li>
-    <li>Drag your PartyRock screenshots into the <strong>same</strong> message, then send.</li>
+    <li>Drag all screenshots from your <code>partyrock</code> folder into the <strong>same</strong> message, then send. Kiro reads <code>widgets.txt</code> from the folder by itself.</li>
     <li>Read Kiro's summary. Ask it to fix anything that does not match your PartyRock app.</li>
   </ol>
   <div class="prompt-head"><span>Prompt 1 — Build</span><button class="copy-btn" data-target="prompt-build">📋 Copy</button></div>
 <pre><code id="prompt-build">APP NAME: [your app name]
 WHAT IT DOES: [one or two sentences]
 
-You are my build assistant. Turn the PartyRock app in the attached screenshots into a small AWS web app in this folder. Read every widget from the screenshots: its type, title, prompt text and which other widgets it uses. Do NOT deploy anything and do NOT run any aws or sam command yet.
+You are my build assistant. Turn the PartyRock app in the attached screenshots into a small AWS web app in this folder. Read every widget from the screenshots: its type, title, prompt text and which other widgets it uses. Also read partyrock/widgets.txt: it has the exact prompt text, so when it differs from a screenshot, the file wins. Do NOT deploy anything and do NOT run any aws or sam command yet.
 
 FIRST create .kiro/steering/project.md with these rules, so every later chat follows them:
 - AWS profile "sandbox", region ap-southeast-5 (Malaysia), on every aws and sam command.
