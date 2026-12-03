@@ -39,17 +39,22 @@ jobs:
 
       - name: Sync website to etavm1
         run: |
-          rsync -rlz --delete --checksum \
+          rsync -rlpz --delete --checksum \
             --chmod=D755,F644 \
             --exclude '*.md' --exclude '.DS_Store' --exclude '.vscode/' \
             -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
             website/ docsdeploy@103.42.245.182:/
 
-      - name: Check live page
+      - name: Check every page is served (not the home-page fallback)
         run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' "https://docs.eliteacademy.id/?v=${GITHUB_SHA}")
-          echo "docs.eliteacademy.id -> HTTP $code"
-          test "$code" = "200"
+          fail=0
+          cd website
+          for f in $(find . -name '*.html' | sed 's#^\./##'); do
+            want=$(grep -o -m1 '<title>[^<]*' "$f" | sed 's/<title>//')
+            got=$(curl -s "https://docs.eliteacademy.id/$f?v=${GITHUB_SHA}" | grep -o -m1 '<title>[^<]*' | sed 's/<title>//')
+            if [ "$want" != "$got" ]; then echo "MISMATCH $f: want '$want' got '$got'"; fail=1; else echo "ok $f"; fi
+          done
+          exit $fail
 
       - name: Remove SSH key
         if: always()
