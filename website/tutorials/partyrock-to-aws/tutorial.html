@@ -125,6 +125,11 @@
     .card h4 { font-size: 14px; color: #fff; margin-bottom: 4px; }
     .card p { font-size: 12px; color: #888; margin: 0; }
 
+    /* ARCHITECTURE DIAGRAM */
+    .arch-box { background: #111; border: 1px solid #333; border-radius: 8px; padding: 10px 14px; font-size: 12.5px; color: #fff; text-align: center; min-width: 110px; line-height: 1.5; }
+    .arch-arrow { color: #555; font-size: 18px; padding: 0 6px; flex-shrink: 0; }
+    @media (max-width: 640px) { .arch-arrow { transform: rotate(90deg); } }
+
     .steps-list { list-style: none; padding: 0; }
     .steps-list li { display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 1px solid #2a2a2a; cursor: pointer; border-radius: 8px; transition: background 0.2s; }
     .steps-list li:hover { background: #1a1a1a; }
@@ -164,6 +169,7 @@
   <span class="nav-section">Extras</span>
   <a href="#" onclick="showPage('faq')" id="nav-faq">❓ FAQ</a>
   <a href="#" onclick="showPage('sandbox')" id="nav-sandbox" style="color:#f5a623">🧪 Sandbox</a>
+  <a href="redeploy-sandbox.html" id="nav-redeploy" style="color:#f5a623">🔁 Redeploy</a>
   <a href="#" onclick="showPage('planner')" id="nav-planner" style="color:#c8f135">✨ Planner</a>
 </nav>
 
@@ -178,7 +184,7 @@
 <div id="page-home" class="page active">
   <div class="hero">
     <h1>Turn Your <span>PartyRock</span> App<br>Into a Real Website</h1>
-    <p>A step-by-step guide for non-technical users. No coding required. Your app live on the internet in about 1 hour.</p>
+    <p>A step-by-step guide for non-technical users. No coding required. Your app live on the internet in about 1.5 hours.</p>
     <div class="hero-btns">
       <a href="#" class="btn btn-primary" onclick="showPage('step1')">Start Tutorial →</a>
       <a href="https://partyrock.aws" target="_blank" class="btn btn-outline">Open PartyRock</a>
@@ -212,17 +218,91 @@
       <div class="card" style="border-color:#4a6a10;background:#1a2208;cursor:pointer" onclick="showPage('planner')"><div class="icon">✨</div><h4>App Planner</h4><p>Fill in your app details → get Kiro chat prompt + spec plan instantly</p></div>
     </div>
 
+    <h3>How It All Fits Together</h3>
+    <p style="color:#aaa;font-size:14px;margin-bottom:16px">This section explains the real architecture you're building — every service, what role it plays, and exactly what happens on each request and each deployment. Nothing here is simplified away; it matches precisely what Steps 1–10 have you do.</p>
+
+    <h4 style="color:#fff;font-size:14px;margin:0 0 10px">Services &amp; Frameworks Used</h4>
+    <div style="overflow-x:auto;margin-bottom:24px">
+    <table>
+      <tr><th>Service / Tool</th><th>Role</th><th>Introduced in</th><th>Required?</th></tr>
+      <tr><td><strong>Amazon S3</strong></td><td>Object storage. Hosts your static frontend (<code>index.html</code>) as a public website endpoint.</td><td>Step 2 (bucket), Step 5 (files)</td><td>Required</td></tr>
+      <tr><td><strong>AWS Lambda</strong></td><td>Serverless compute. Runs your backend logic (Python) on-demand — no server to patch or pay for while idle.</td><td>Step 5 (code), Step 7 (deploy)</td><td>Required</td></tr>
+      <tr><td><strong>Amazon API Gateway</strong></td><td>Managed REST API front door. Routes HTTP requests to Lambda, enforces the API key, and (optionally) the WAF rate limit.</td><td>Step 6 (key), Step 7 (deploy)</td><td>Required</td></tr>
+      <tr><td><strong>Amazon Bedrock</strong></td><td>Managed foundation-model inference. Lambda calls Bedrock's API to run the Claude model and get a response — you never host or fine-tune a model yourself.</td><td>Step 3</td><td>Required</td></tr>
+      <tr><td><strong>AWS IAM</strong></td><td>Identity and permissions. A dedicated <code>github-deployer</code> user grants GitHub Actions just enough access to deploy — never broad account access.</td><td>Step 2</td><td>Required</td></tr>
+      <tr><td><strong>AWS SAM</strong> (Serverless Application Model)</td><td>Infrastructure-as-code framework, an extension of CloudFormation. Your <code>infra/template.yaml</code> declares every resource (Lambda, API Gateway, S3) in one file; SAM translates it into a CloudFormation stack and deploys it.</td><td>Step 5 (template), Step 7 (deploy)</td><td>Required</td></tr>
+      <tr><td><strong>GitHub + GitHub Actions</strong></td><td>Source control and CI/CD. A workflow file (<code>.github/workflows/deploy.yml</code>) runs SAM automatically whenever you push code, using the AWS credentials stored as repository secrets.</td><td>Step 4 (repo), Step 5 (workflow file), Step 7 (run it)</td><td>Required</td></tr>
+      <tr><td><strong>Amazon CloudWatch</strong></td><td>Logging and monitoring. Every Lambda invocation writes its output (including errors) to a CloudWatch log group automatically — no setup needed, it's on by default.</td><td>Step 8 (reading logs)</td><td>Automatic</td></tr>
+      <tr><td><strong>Amazon CloudFront</strong></td><td>Global CDN. Sits in front of S3 to provide HTTPS, edge caching, and (once configured) the only allowed path into your S3 bucket.</td><td>Step 9.1</td><td>Recommended</td></tr>
+      <tr><td><strong>AWS Certificate Manager + Route 53</strong></td><td>TLS certificates and DNS. Issues a free HTTPS certificate and points your own domain name at CloudFront.</td><td>Step 9.2</td><td>Optional</td></tr>
+      <tr><td><strong>AWS WAF</strong></td><td>Web application firewall. A managed rule set plus a custom rate limit, attached to the API Gateway stage, to block bots and abusive traffic.</td><td>Step 9.3</td><td>Optional</td></tr>
+      <tr><td><strong>Amazon DynamoDB</strong></td><td>Managed NoSQL database. Stores chatbot conversation history keyed by a session ID, with automatic expiry via TTL.</td><td>Step 9.4</td><td>Chatbot apps only</td></tr>
+      <tr><td><strong>Kiro</strong></td><td>AI coding assistant (not an AWS service). Generates your frontend, Lambda functions, SAM template, and GitHub Actions workflow from your PartyRock widget map — this is how "no coding required" is actually true.</td><td>Throughout</td><td>Required</td></tr>
+    </table>
+    </div>
+
+    <h4 style="color:#fff;font-size:14px;margin:0 0 10px">① Request Lifecycle — A Visitor Uses Your App</h4>
+    <div style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:12px;padding:20px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0;justify-content:center">
+        <div class="arch-box">🧑 Visitor's<br>Browser</div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box" style="border-color:#58a6ff"><strong>S3</strong><br><span style="color:#888;font-size:11px">your website files</span></div>
+      </div>
+      <div style="text-align:center;color:#666;font-size:18px;margin:6px 0">↓ <span style="font-size:11px;color:#888">page loads, then asks the AI something</span></div>
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0;justify-content:center">
+        <div class="arch-box">🧑 Visitor's<br>Browser</div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box" style="border-color:#f5a623"><strong>API Gateway</strong><br><span style="color:#888;font-size:11px">checks your API key</span></div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box" style="border-color:#f5a623"><strong>Lambda</strong><br><span style="color:#888;font-size:11px">your AI logic, from your widgets</span></div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box" style="border-color:#c8f135"><strong>Bedrock</strong><br><span style="color:#888;font-size:11px">Claude generates the response</span></div>
+      </div>
+      <ol style="color:#888;font-size:12.5px;margin:16px 0 0;padding-left:20px;line-height:1.8">
+        <li>The browser requests <code>index.html</code> and its assets directly from <strong style="color:#ccc">S3</strong> (Steps 1–8, plain <code>http://</code>) or via <strong style="color:#ccc">CloudFront</strong> (Step 9+, <code>https://</code>). Either way these are static files — no server-side rendering.</li>
+        <li>The visitor fills in a field and submits. Client-side JavaScript sends a <code>fetch()</code> POST request to your <strong style="color:#ccc">API Gateway</strong> URL, with the API key attached as an <code>x-api-key</code> header.</li>
+        <li><strong style="color:#ccc">API Gateway</strong> validates the key against a usage plan tied to the <code>API_KEY_VALUE</code> you set in Step 6. No match → the request is rejected with <code>403 Forbidden</code> before it ever reaches your code. A match → it's routed to your <strong style="color:#ccc">Lambda</strong> function.</li>
+        <li><strong style="color:#ccc">Lambda</strong> runs your Python handler. On a "cold start" (first call in a while) AWS has to provision a fresh execution environment first — this is the 10–15 second delay the FAQ describes; a "warm" container responds in 1–3 seconds. The handler contains the same prompt/logic each PartyRock widget had.</li>
+        <li>Lambda calls <strong style="color:#ccc">Bedrock</strong>'s inference API with that prompt and the chosen Claude model ID. Bedrock runs the model and returns the generated text (or, for a chatbot, continues an existing conversation).</li>
+        <li>The response flows back: Bedrock → Lambda → API Gateway → browser, where your frontend JavaScript renders it into the page.</li>
+      </ol>
+      <p style="color:#888;font-size:12.5px;margin:14px 0 0;line-height:1.6">🔒 Step 9 adds <strong style="color:#ccc">CloudFront</strong> in front of S3 and (if you do Step 9.4's "Lock down S3") restricts the bucket so it's only reachable through CloudFront — direct S3 requests get blocked. This is a manual, one-time console step; GitHub Actions never redeploys it for you.</p>
+    </div>
+
+    <h4 style="color:#fff;font-size:14px;margin:0 0 10px">② Deployment Lifecycle — You Update Your Code</h4>
+    <div style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:12px;padding:20px;margin-bottom:28px">
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0;justify-content:center">
+        <div class="arch-box">🧑 You</div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box"><strong>GitHub</strong><br><span style="color:#888;font-size:11px">git push</span></div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box" style="border-color:#c8f135"><strong>GitHub Actions</strong><br><span style="color:#888;font-size:11px">runs automatically</span></div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box" style="border-color:#c8f135"><strong>SAM</strong><br><span style="color:#888;font-size:11px">builds + deploys</span></div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-box" style="border-color:#58a6ff"><strong>CloudFormation</strong><br><span style="color:#888;font-size:11px">creates/updates resources</span></div>
+      </div>
+      <ol style="color:#888;font-size:12.5px;margin:16px 0 0;padding-left:20px;line-height:1.8">
+        <li>You (or Kiro, on your instruction) edit a file — a Lambda prompt, the frontend, or <code>template.yaml</code> — and upload it to <strong style="color:#ccc">GitHub</strong> (or, if working locally, <code>git push</code>).</li>
+        <li>A <strong style="color:#ccc">GitHub Actions</strong> workflow, defined in <code>.github/workflows/deploy.yml</code>, triggers automatically on that push (or on manual "Run workflow" in Step 7). It authenticates to AWS using the <code>AWS_ACCESS_KEY_ID</code> / <code>AWS_SECRET_ACCESS_KEY</code> secrets from Step 6 — this is what the <code>github-deployer</code> IAM user from Step 2 is for.</li>
+        <li>The workflow runs <strong style="color:#ccc">SAM Build</strong>, which packages your Lambda code and its dependencies into deployable artifacts, uploading them to the <code>SAM_DEPLOY_BUCKET</code> S3 bucket from Step 2.</li>
+        <li>It then runs <strong style="color:#ccc">SAM Deploy</strong>, which reads <code>infra/template.yaml</code> and hands it to <strong style="color:#ccc">CloudFormation</strong> — AWS's declarative "make reality match this file" engine that SAM is built on top of. CloudFormation diffs your template against what's currently deployed and creates or updates only what changed (Lambda functions, the API Gateway API, IAM roles, the S3 bucket).</li>
+        <li>Finally the workflow syncs your <code>frontend/</code> files straight to the S3 bucket (not through CloudFormation — this is a plain file upload) and prints both the API URL and the Frontend URL.</li>
+      </ol>
+      <p style="color:#888;font-size:12.5px;margin:14px 0 0;line-height:1.6">You never click around the AWS Console to ship a change. This exact sequence is what Step 7 (first deploy) and Step 10 (every update after) both run — the only difference is CloudFormation has less work to do on an update, since most resources already exist and just get modified in place.</p>
+    </div>
+
     <h3>The Steps</h3>
     <ul class="steps-list">
       <li onclick="showPage('planner')"><div class="num" style="background:#4a6a10;font-size:11px">✨</div><div class="info"><strong>App Planner — Generate Your Kiro Prompt</strong><span>15 min — Do this first before anything else</span></div><div class="arrow">›</div></li>
       <li onclick="showPage('step1')"><div class="num">1</div><div class="info"><strong>Read Your PartyRock Widgets</strong><span>10 min — Map out your app's structure</span></div><div class="arrow">›</div></li>
-      <li onclick="showPage('step2')"><div class="num">2</div><div class="info"><strong>Set Up Your AWS Account</strong><span>20 min — Account, IAM, S3 lifecycle, throttling plan</span></div><div class="arrow">›</div></li>
-      <li onclick="showPage('step3')"><div class="num">3</div><div class="info"><strong>Enable Bedrock + Tighten IAM + CloudWatch</strong><span>25 min — AI access, scoped permissions, monitoring</span></div><div class="arrow">›</div></li>
+      <li onclick="showPage('step2')"><div class="num">2</div><div class="info"><strong>Set Up Your AWS Account</strong><span>15 min — Account, IAM user, access keys, S3 bucket</span></div><div class="arrow">›</div></li>
+      <li onclick="showPage('step3')"><div class="num">3</div><div class="info"><strong>Enable Bedrock AI Models</strong><span>5 min — Turn on Claude, test it in the Playground</span></div><div class="arrow">›</div></li>
       <li onclick="showPage('step4')"><div class="num">4</div><div class="info"><strong>Set Up GitHub</strong><span>10 min — Create account and repository</span></div><div class="arrow">›</div></li>
-      <li onclick="showPage('step5')"><div class="num">5</div><div class="info"><strong>Upload Code + Security + UX</strong><span>25 min — Files, input protection, favicon, markdown</span></div><div class="arrow">›</div></li>
+      <li onclick="showPage('step5')"><div class="num">5</div><div class="info"><strong>Upload Your App Code to GitHub</strong><span>10 min — Frontend, Lambda, template, and workflow files</span></div><div class="arrow">›</div></li>
       <li onclick="showPage('step6')"><div class="num">6</div><div class="info"><strong>Add Credentials + API Key to GitHub</strong><span>15 min — Secrets, region variable, API key</span></div><div class="arrow">›</div></li>
-      <li onclick="showPage('step7')"><div class="num">7</div><div class="info"><strong>Deploy + Protect + Monitor</strong><span>25 min — Deploy, API key, alarms, optional staging</span></div><div class="arrow">›</div></li>
-      <li onclick="showPage('step8')"><div class="num">8</div><div class="info"><strong>Visit, Test, and Monitor Your Live App</strong><span>20 min — Test all features, logs, billing alarm</span></div><div class="arrow">›</div></li>
+      <li onclick="showPage('step7')"><div class="num">7</div><div class="info"><strong>Run the Deployment</strong><span>5 min — Trigger GitHub Actions, watch it deploy</span></div><div class="arrow">›</div></li>
+      <li onclick="showPage('step8')"><div class="num">8</div><div class="info"><strong>Visit, Test, and Monitor Your Live App</strong><span>15 min — Add your API key, test your app, check logs</span></div><div class="arrow">›</div></li>
       <li onclick="showPage('step9')"><div class="num">9</div><div class="info"><strong>Make It Production-Ready</strong><span>20–45 min — HTTPS (recommended), custom domain, WAF</span></div><div class="arrow">›</div></li>
       <li onclick="showPage('step10')"><div class="num">10</div><div class="info"><strong>Update Your App After It's Live</strong><span>5 min — How to make changes and redeploy</span></div><div class="arrow">›</div></li>
     </ul>
@@ -362,7 +442,7 @@
     <li>Search for <strong>S3</strong> in the AWS Console and click it</li>
     <li>Click <strong>Create bucket</strong></li>
     <li>Bucket name: <code>yourname-sam-deploy-2026</code> (must be globally unique)</li>
-    <li>Region: <strong>Asia Pacific (Singapore) ap-southeast-1</strong></li>
+    <li>Region: <strong>Asia Pacific (Malaysia) ap-southeast-5</strong></li>
     <li>Leave all other settings as default → <strong>Create bucket</strong></li>
     <li>Save the bucket name — you'll need it later</li>
   </ol>
@@ -395,22 +475,24 @@
   <h3>Open Amazon Bedrock</h3>
   <ol>
     <li>In the AWS Console search bar, type <strong>Bedrock</strong> and click it</li>
-    <li>Check the region in the top right — choose one of: <strong>Singapore (ap-southeast-1)</strong>, Jakarta (ap-southeast-3), N. Virginia (us-east-1), or Malaysia (ap-southeast-5)</li>
+    <li>Check the region in the top right and choose <strong>Asia Pacific (Malaysia) — ap-southeast-5</strong>. Use this same region for everything in this tutorial.</li>
   </ol>
-  <div class="screenshot">Top right of the console shows a region name. Click it and select "Asia Pacific (Singapore)".</div>
+  <div class="screenshot">Top right of the console shows a region name. Click it and select "Asia Pacific (Malaysia)".</div>
 
   <h3>Request Model Access</h3>
   <ol>
     <li>In the left sidebar, click <strong>Model access</strong></li>
     <li>Click <strong>Manage model access</strong> (top right of the table)</li>
     <li>Find the <strong>Anthropic</strong> section</li>
-    <li>Check the box next to <strong>Claude Haiku 4.5</strong> (allowed in sandbox) (latest — best quality and performance)</li>
-    <li>Optionally also enable <strong>Claude 3 Haiku (older alternative)</strong> (slightly cheaper alternative)</li>
+    <li>Check the box next to <strong>Claude Haiku 4.5</strong> (recommended — fast, low cost, works in every sandbox account)</li>
+    <li>Optionally also try <strong>Claude Haiku 5.5</strong> or <strong>Claude Sonnet 5.5</strong>. They are newer and more capable, but AWS enables them per account, so they may answer <em>"not available for this account"</em>. If so, stay on Haiku 4.5</li>
     <li>Scroll down and click <strong>Save changes</strong></li>
   </ol>
-  <div class="screenshot">A list of model providers. Under "Anthropic" you see checkboxes for different Claude models. Check "Claude Haiku 4.5" (the latest).</div>
+  <div class="screenshot">A list of model providers. Under "Anthropic" you see checkboxes for different Claude models. Check "Claude Haiku 4.5".</div>
 
-  <div class="tip">Claude Haiku 4.5 (model ID: <code>anthropic.claude-haiku-4-5-20251001-v1:0</code>) is the recommended default — launched Feb 2026, 1M token context window. Claude 3 Haiku (older alternative) is a good alternative if you want slightly lower cost.</div>
+  <div class="tip">Claude Haiku 4.5 is the recommended default: fast, cost-efficient, and available in every sandbox account. In Malaysia, Claude models are called through a <strong>global inference profile</strong>, so your code uses the ID <code>global.anthropic.claude-haiku-4-5-20251001-v1:0</code> (not the plain <code>anthropic.…</code> ID). Other IDs: <code>global.anthropic.claude-haiku-5-5</code> and <code>global.anthropic.claude-sonnet-5-5</code> (AWS enables these per account, they may be refused), and <code>global.amazon.nova-2-lite-v1:0</code> (always works). If you get <em>"Model use case details have not been submitted"</em>, your account is new: the one-time Anthropic form is still needed in the Bedrock console (Malaysia region), then wait up to 15 minutes.</div>
+
+  <div class="warning">Claude Opus models are blocked in sandbox accounts. Claude 3 Haiku and Llama 3 are not offered in Malaysia, and Bedrock image-generation models are not available there either. If your app has an image widget, ask Kiro to call the image model in <code>us-west-2</code> (Oregon, also allowed in the sandbox) and check it in the Playground first.</div>
 
   <h3>Wait for Approval</h3>
   <p>Refresh the Model access page every few minutes. When the status shows a green checkmark and says <strong>Access granted</strong>, you're ready. Most requests are approved instantly.</p>
@@ -430,7 +512,7 @@
 
   <h3>✅ Checkpoint</h3>
   <ul class="checklist">
-    <li>Opened Amazon Bedrock in ap-southeast-1 region</li>
+    <li>Opened Amazon Bedrock in ap-southeast-5 (Malaysia) region</li>
     <li>Claude Haiku 4.5 shows "Access granted" status</li>
   </ul>
 
@@ -565,11 +647,11 @@
 <div id="page-step6" class="page">
   <div class="step-header">
     <span class="step-badge">6</span>
-    <h2>Add AWS Credentials to GitHub</h2>
-    <span class="time-badge">⏱ 10 min</span>
+    <h2>Add Credentials + API Key to GitHub</h2>
+    <span class="time-badge">⏱ 15 min</span>
   </div>
 
-  <p>GitHub needs permission to deploy to your AWS account. We add "secrets" — private values that GitHub keeps hidden and uses automatically.</p>
+  <p>GitHub needs permission to deploy to your AWS account. We add "secrets" — private values that GitHub keeps hidden and uses automatically. One of these secrets is also what locks down your API, so random strangers can't rack up your AWS bill by calling it directly.</p>
   <div class="tip">Secrets are encrypted and never visible to anyone after saving — not even to you. This is safe and the standard way to do this.</div>
 
   <h3>Open Repository Secrets</h3>
@@ -580,22 +662,34 @@
   </ol>
   <div class="screenshot">Left sidebar shows "Secrets and variables" which expands to show "Actions". Click Actions.</div>
 
-  <h3>Add the 3 Secrets</h3>
+  <h3>Make Up an API Key Value</h3>
+  <p>Your API key isn't something AWS generates for you ahead of time — you pick the value yourself, right now, and your deployment uses that exact value to lock the API. Anyone calling your API without this exact value gets rejected.</p>
+  <ol>
+    <li>Make up a random string at least 20 characters long — mash your keyboard, or use a free generator like a password generator site (no account needed)</li>
+    <li>Save it somewhere — you'll paste this same value into your frontend code in Step 8</li>
+  </ol>
+  <div class="warning">Don't use a real password or anything you reuse elsewhere — this value ends up readable in your frontend's JavaScript, since there's no server to hide it behind. Treat it as a "shared secret between your frontend and your API," not a real password.</div>
+
+  <h3>Add the 5 Secrets</h3>
   <p>Click <strong>New repository secret</strong> for each one:</p>
   <table>
     <tr><th>Secret Name (type exactly)</th><th>Value</th></tr>
     <tr><td><code>AWS_ACCESS_KEY_ID</code></td><td>Your Access Key ID from Step 2</td></tr>
     <tr><td><code>AWS_SECRET_ACCESS_KEY</code></td><td>Your Secret Access Key from Step 2</td></tr>
     <tr><td><code>SAM_DEPLOY_BUCKET</code></td><td>Your S3 bucket name from Step 2</td></tr>
+    <tr><td><code>AWS_REGION</code></td><td>The same region you enabled Bedrock in during Step 3 (e.g. <code>ap-southeast-5</code>)</td></tr>
+    <tr><td><code>API_KEY_VALUE</code></td><td>The random string you just made up above</td></tr>
   </table>
-  <div class="screenshot">After adding all 3, the "Repository secrets" section shows a list of 3 secrets with "Updated X minutes ago" next to each. The actual values are hidden — this is correct.</div>
+  <div class="screenshot">After adding all 5, the "Repository secrets" section shows a list of 5 secrets with "Updated X minutes ago" next to each. The actual values are hidden — this is correct.</div>
 
   <h3>✅ Checkpoint</h3>
   <ul class="checklist">
     <li>AWS_ACCESS_KEY_ID secret added</li>
     <li>AWS_SECRET_ACCESS_KEY secret added</li>
     <li>SAM_DEPLOY_BUCKET secret added</li>
-    <li>All 3 secrets visible in the repository secrets list</li>
+    <li>AWS_REGION secret added</li>
+    <li>API_KEY_VALUE secret added, and the same value saved somewhere for Step 8</li>
+    <li>All 5 secrets visible in the repository secrets list</li>
   </ul>
 
   <div class="nav-btns">
@@ -669,8 +763,8 @@
 <div id="page-step8" class="page">
   <div class="step-header">
     <span class="step-badge">8</span>
-    <h2>Visit Your Live App</h2>
-    <span class="time-badge">⏱ 2 min</span>
+    <h2>Visit, Test, and Monitor Your Live App</h2>
+    <span class="time-badge">⏱ 15 min</span>
   </div>
 
   <h3>Find Your Live URL</h3>
@@ -679,9 +773,20 @@
     <li>Click your most recent successful deployment run</li>
     <li>Click the <strong>deploy</strong> job</li>
     <li>Scroll to the last step: <strong>Print URLs</strong> and expand it</li>
-    <li>Copy the <strong>Frontend URL</strong></li>
+    <li>Copy both the <strong>Frontend URL</strong> and the <strong>API URL</strong></li>
   </ol>
-  <div class="screenshot">The "Print URLs" step shows two lines: "✅ API URL: https://..." and "✅ Frontend URL: http://...". Copy the Frontend URL.</div>
+  <div class="screenshot">The "Print URLs" step shows two lines: "✅ API URL: https://..." and "✅ Frontend URL: http://...". Copy both.</div>
+
+  <h3>Add Your API Key to the Frontend</h3>
+  <p>Your app won't work yet — the frontend doesn't know the API key you chose in Step 6. We paste it in now.</p>
+  <ol>
+    <li>Open Kiro, share your <code>frontend/index.html</code> file</li>
+    <li>Ask: <em>"Set the API_KEY constant (or equivalent) to <code>[paste your API_KEY_VALUE from Step 6]</code>, and set the API URL to <code>[paste your API URL from above]</code>."</em></li>
+    <li>Kiro updates the file for you — review the change, then save it</li>
+    <li>Upload the updated <code>index.html</code> to GitHub the same way you did in Step 5 — this triggers an automatic redeploy</li>
+    <li>Wait for the GitHub Action to finish (watch the Actions tab, same as Step 7)</li>
+  </ol>
+  <div class="warning">If you skip this step, every request from your frontend will be rejected with a 403 error — the API key your browser sends won't match what API Gateway expects.</div>
 
   <h3>Open and Test Your App</h3>
   <ol>
@@ -690,6 +795,16 @@
     <li>Click <strong>Run All</strong></li>
     <li>Wait 5–10 seconds — the AI output areas fill with responses</li>
   </ol>
+
+  <h3>Check Your Logs (If Something's Wrong)</h3>
+  <p>If a request fails or the output looks wrong, your Lambda function's logs usually show exactly why.</p>
+  <ol>
+    <li>In the AWS Console, search for <strong>CloudWatch</strong> and click it</li>
+    <li>In the left sidebar, click <strong>Log groups</strong></li>
+    <li>Find the log group named <code>/aws/lambda/your-function-name</code> and click it</li>
+    <li>Click the most recent log stream — the entries are your Lambda's output, newest at the bottom</li>
+  </ol>
+  <div class="tip">A 403 error in the browser almost always means the API key in your frontend (previous section) doesn't exactly match API_KEY_VALUE from Step 6 — check for typos or extra spaces.</div>
 
   <h3>Share It</h3>
   <p>Your app URL works for anyone in the world — no AWS or PartyRock account needed. Just share the link.</p>
@@ -905,11 +1020,11 @@
         <div class="form-group">
           <label>Which AI model should generate the output? <span class="field-hint">— check the AI model tab in PartyRock</span></label>
           <select class="w-model" onchange="rebuildPreview()">
-            <option value="claude-sonnet-4-6">Claude Haiku 4.5 (recommended)</option>
-            <option value="claude-sonnet-4-5">Claude 3 Haiku (older alternative)</option>
-            <option value="claude-3-haiku">Claude Haiku 4.5 (fast, cheaper)</option>
-            <option value="titan-text">Amazon Titan Text</option>
-            <option value="llama3">Meta Llama 3</option>
+            <option value="claude-haiku-4-5">Claude Haiku 4.5 (recommended)</option>
+            <option value="claude-haiku-5-5">Claude Haiku 5.5 (only if your account has it)</option>
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (most capable, costs more)</option>
+            <option value="claude-sonnet-4-5">Claude Sonnet 4.5 (capable, costs more)</option>
+            <option value="nova-2-lite">Amazon Nova 2 Lite (low cost)</option>
           </select>
         </div>
         <div class="form-row-2">
@@ -1003,9 +1118,10 @@
         <div class="form-group">
           <label>Which AI model should power the chatbot?</label>
           <select class="w-model" onchange="rebuildPreview()">
-            <option value="claude-sonnet-4-6">Claude Haiku 4.5 (recommended)</option>
-            <option value="claude-sonnet-4-5">Claude 3 Haiku (older alternative)</option>
-            <option value="claude-3-haiku">Claude Haiku 4.5 (fast, cheaper)</option>
+            <option value="claude-haiku-4-5">Claude Haiku 4.5 (recommended)</option>
+            <option value="claude-haiku-5-5">Claude Haiku 5.5 (only if your account has it)</option>
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (most capable, costs more)</option>
+            <option value="claude-sonnet-4-5">Claude Sonnet 4.5 (capable, costs more)</option>
           </select>
         </div>
         <div class="form-row-2">
@@ -1136,7 +1252,7 @@
       if (type === 'text-generation') {
         w.prompt      = val(entry, '.w-prompt');
         w.refs        = val(entry, '.w-refs');
-        w.model       = entry.querySelector('.w-model') ? entry.querySelector('.w-model').value : 'claude-sonnet-4-6';
+        w.model       = entry.querySelector('.w-model') ? entry.querySelector('.w-model').value : 'claude-haiku-4-5';
         w.temperature = val(entry, '.w-temperature');
         w.topP        = val(entry, '.w-topp');
         w.webSearch   = entry.querySelector('.w-web-search') ? entry.querySelector('.w-web-search').checked : false;
@@ -1156,7 +1272,7 @@
         w.refs         = val(entry, '.w-refs');
         w.chatHint     = val(entry, '.w-chat-hint');
         w.opener       = val(entry, '.w-chat-opener');
-        w.model        = entry.querySelector('.w-model') ? entry.querySelector('.w-model').value : 'claude-sonnet-4-6';
+        w.model        = entry.querySelector('.w-model') ? entry.querySelector('.w-model').value : 'claude-haiku-4-5';
         w.temperature  = val(entry, '.w-temperature');
         w.topP         = val(entry, '.w-topp');
       }
@@ -1179,12 +1295,11 @@
   }
 
   const MODEL_IDS = {
-    'claude-sonnet-4':    'global.anthropic.claude-sonnet-4-20250514-v1:0',
-    'claude-sonnet-4-6':  'global.anthropic.claude-haiku-4-5-20251001-v1:0-20260217-v1:0',
+    'claude-haiku-4-5':   'global.anthropic.claude-haiku-4-5-20251001-v1:0',
+    'claude-haiku-5-5':   'global.anthropic.claude-haiku-5-5',
+    'claude-sonnet-5-5':  'global.anthropic.claude-sonnet-5-5',
     'claude-sonnet-4-5':  'global.anthropic.claude-sonnet-4-5-20250929-v1:0',
-    'claude-3-haiku':     'global.anthropic.claude-haiku-4-5-20251001-v1:0',
-    'titan-text':         'amazon.titan-text-express-v1',
-    'llama3':             'meta.llama3-8b-instruct-v1:0',
+    'nova-2-lite':        'global.amazon.nova-2-lite-v1:0',
   };
   const IMG_MODEL_IDS = {
     'nova-canvas':  'amazon.nova-canvas-v1:0',
@@ -1283,10 +1398,20 @@
       ...chatbotWidgets.map(w => `      ${snake(w.title)}: '__URL_${snake(w.title).toUpperCase()}__',`),
     ].join('\n');
 
+    // Every text/chat model the app may call (the default Haiku 4.5 is always included)
+    const textModelIds = [...new Set(
+      [...textAiWidgets, ...chatbotWidgets].map(w => MODEL_IDS[w.model])
+        .concat(['global.anthropic.claude-haiku-4-5-20251001-v1:0']).filter(Boolean)
+    )];
     const iamModelArns = [
-      `        arn:aws:bedrock:ap-southeast-1:\${AccountId}:inference-profile/global.anthropic.claude-haiku-4-5-20251001-v1:0-20260217-v1:0`,
-      `        arn:aws:bedrock:ap-southeast-1::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0-20260217-v1:0`,
-      `        arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0-20260217-v1:0`,
+      ...textModelIds.flatMap(id => {
+        const base = id.replace(/^global\./, '');
+        return [
+          `        arn:aws:bedrock:ap-southeast-5:\${AccountId}:inference-profile/${id}`,
+          `        arn:aws:bedrock:ap-southeast-5::foundation-model/${base}`,
+          `        arn:aws:bedrock:::foundation-model/${base}`,
+        ];
+      }),
       hasImage ? `        arn:aws:bedrock:*::foundation-model/amazon.nova-canvas-v1:0` : null,
     ].filter(Boolean).join('\n');
 
@@ -1298,7 +1423,7 @@
       CodeUri: ../backend/lambda/${snake(w.title)}/
       Handler: run.sh
       Runtime: python3.12
-      Timeout: 60
+      Timeout: 25
       MemorySize: 256
       Role: !GetAtt AppBedrockRole.Arn
       Layers:
@@ -1306,11 +1431,14 @@
       Environment:
         Variables:
           AWS_LAMBDA_EXEC_WRAPPER: /opt/bootstrap
-          AWS_LWA_INVOKE_MODE: response_stream
           PORT: "8080"
-      FunctionUrlConfig:
-        AuthType: NONE
-        InvokeMode: RESPONSE_STREAM`),
+      Events:
+        Http:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Path: /${slug(w.title)}
+            Method: POST`),
       ...chatbotWidgets.map(w => `  ${w.title.replace(/\s+/g,'')}Function:
     Type: AWS::Serverless::Function
     Properties:
@@ -1318,7 +1446,7 @@
       CodeUri: ../backend/lambda/${snake(w.title)}/
       Handler: run.sh
       Runtime: python3.12
-      Timeout: 60
+      Timeout: 25
       MemorySize: 256
       Role: !GetAtt AppBedrockRole.Arn
       Layers:
@@ -1326,11 +1454,14 @@
       Environment:
         Variables:
           AWS_LAMBDA_EXEC_WRAPPER: /opt/bootstrap
-          AWS_LWA_INVOKE_MODE: response_stream
           PORT: "8080"
-      FunctionUrlConfig:
-        AuthType: NONE
-        InvokeMode: RESPONSE_STREAM`),
+      Events:
+        Http:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Path: /${slug(w.title)}
+            Method: POST`),
       hasImage ? imageAiWidgets.map(w => `  ${w.title.replace(/\s+/g,'')}Function:
     Type: AWS::Serverless::Function
     Properties:
@@ -1352,8 +1483,8 @@
 
     const cfOutputs = [
       hasImage ? `  DiagramApiUrl:\n    Value: !Sub https://\${AppApi}.execute-api.\${AWS::Region}.amazonaws.com/prod` : null,
-      ...textAiWidgets.map(w  => `  ${w.title.replace(/\s+/g,'')}Url:\n    Value: !GetAtt ${w.title.replace(/\s+/g,'')}FunctionUrl.FunctionUrl`),
-      ...chatbotWidgets.map(w => `  ${w.title.replace(/\s+/g,'')}Url:\n    Value: !GetAtt ${w.title.replace(/\s+/g,'')}FunctionUrl.FunctionUrl`),
+      ...textAiWidgets.map(w  => `  ${w.title.replace(/\s+/g,'')}Url:\n    Value: !Sub https://\${AppHttpApi}.execute-api.\${AWS::Region}.amazonaws.com/${slug(w.title)}`),
+      ...chatbotWidgets.map(w => `  ${w.title.replace(/\s+/g,'')}Url:\n    Value: !Sub https://\${AppHttpApi}.execute-api.\${AWS::Region}.amazonaws.com/${slug(w.title)}`),
       `  WebsiteUrl:\n    Value: !GetAtt FrontendBucket.WebsiteURL`,
       `  BucketName:\n    Value: !Ref FrontendBucket`,
     ].filter(Boolean).join('\n');
@@ -1365,7 +1496,7 @@
     ].filter(Boolean).join('\n');
 
     const bedrockModelsToEnable = [
-      `  - global.anthropic.claude-haiku-4-5-20251001-v1:0-20260217-v1:0  (Claude Haiku 4.5 — global cross-region inference profile)`,
+      ...textModelIds.map(id => `  - ${id}  (global cross-region inference profile)`),
       hasImage ? `  - amazon.nova-canvas-v1:0  (Nova Canvas — for image generation)` : null,
     ].filter(Boolean).join('\n');
 
@@ -1411,14 +1542,14 @@ WHAT TO BUILD
    - Responsive — works on mobile and desktop
    - All text output panels: fixed height 340px, overflow-y scroll, thin custom scrollbar
    - Diagram/image and chat panels: auto height
-   - Real token-by-token streaming: fetch each streaming Lambda Function URL with
+   - Typing effect (HTTP API sends the whole answer at once, so no true streaming): fetch each text/chat endpoint (API Gateway HTTP API URL) with
      fetch() + response.body.getReader(), decode chunks with TextDecoder, buffer
      incomplete lines, flush complete lines as markdown-rendered spans with fade-in
      animation. Show a blinking cursor on the active line while streaming.
    - Markdown rendering per line: ##/###/# headers, **bold**, *italic*, \`code\`,
      bullet lists (- or *), numbered lists, --- hr. Each line appended as an
      animated .md-line span.
-   - Chat: stream reply token-by-token into the bubble the same way. Accumulate
+   - Chat: reveal the reply in the bubble the same way. Accumulate
      full reply text for conversation history.
    - Inject URLs via placeholder tokens replaced by GitHub Actions sed:
 ${streamUrlEntries ? `     const STREAM_URLS = {\n${streamUrlEntries}\n     };` : '     (no streaming widgets)'}
@@ -1428,7 +1559,8 @@ ${hasImage ? `     const DIAGRAM_API = '__DIAGRAM_API_URL__';` : ''}
    - Runtime: Python 3.12
    - Text widgets (${[...textAiWidgets, ...chatbotWidgets].map(w=>w.title).join(', ')||'none'}):
      - Each is a Flask app (app.py) with a run.sh startup script: #!/bin/bash\\npython app.py
-     - Flask route POST / streams Bedrock response using invoke_model_with_response_stream
+     - Flask routes: POST / AND POST /<path:path> (API Gateway forwards the widget path such as /summary), plus a GET / health route returning 200 (Lambda Web Adapter readiness check)
+     - Call Bedrock with invoke_model_with_response_stream and return the collected text
      - Use stream_with_context(generate()) where generate() yields raw text chunks
      - Return Response(..., content_type="text/plain; charset=utf-8")
      - CORS headers on every response: Access-Control-Allow-Origin: *,
@@ -1448,7 +1580,7 @@ ${hasImage ? `   - Image widget (${imageAiWidgets.map(w=>w.title).join(', ')}):
      - Standard Lambda handler (app.handler), no Flask
      - Calls amazon.nova-canvas-v1:0 via invoke_model, returns base64 JSON
      - requirements.txt: boto3>=1.34.0` : ''}
-   - Bedrock model for all text: global.anthropic.claude-haiku-4-5-20251001-v1:0-20260217-v1:0
+   - Bedrock model for all text: global.anthropic.claude-haiku-4-5-20251001-v1:0
      (global cross-region inference profile — the global. prefix routes worldwide)
 ${hasImage ? `   - Bedrock model for image: amazon.nova-canvas-v1:0` : ''}
 
@@ -1461,25 +1593,26 @@ ${hasImage ? `   - Bedrock model for image: amazon.nova-canvas-v1:0` : ''}
 ${iamModelArns}
        (use * for region — the cross-region profile routes to us-east-2/us-west-2 too)
 ${hasImage ? `   - AWS::Serverless::Api (AppApi) for image widget only (StageName: prod, CORS enabled)` : ''}
+   - AWS::Serverless::HttpApi (logical id AppHttpApi) with CorsConfiguration:
+       AllowOrigins ['*'], AllowHeaders ['*'], AllowMethods [POST, OPTIONS]
+     (Lambda Function URLs do NOT exist in ap-southeast-5 Malaysia, so every text/chat
+     endpoint goes through this HTTP API. Do not use FunctionUrlConfig.)
    - For each text Lambda (${textAiWidgets.length + chatbotWidgets.length} total):
      AWS::Serverless::Function with:
        Handler: run.sh
        Layers: arn:aws:lambda:\${AWS::Region}:753240598075:layer:LambdaAdapterLayerX86:27
        Environment:
          AWS_LAMBDA_EXEC_WRAPPER: /opt/bootstrap
-         AWS_LWA_INVOKE_MODE: response_stream
          PORT: "8080"
-       FunctionUrlConfig:
-         AuthType: NONE
-         InvokeMode: RESPONSE_STREAM
-       (NO Cors block inside FunctionUrlConfig — causes AWS::EarlyValidation failure)
-       Timeout: 60, MemorySize: 256, Runtime: python3.12
+       (do NOT set AWS_LWA_INVOKE_MODE: HTTP API returns the whole answer at once)
+       Events: Http: Type: HttpApi, Properties: ApiId: !Ref AppHttpApi, Path: /<widget-slug>, Method: POST
+       Timeout: 25 (HTTP API cuts requests at 30 seconds), MemorySize: 256, Runtime: python3.12
 ${hasImage ? `   - Image Lambda: standard handler, API Gateway event, Timeout: 30` : ''}
    - S3 bucket for static website hosting with public read bucket policy
    - Outputs:
 ${cfOutputs}
-   - SAM auto-generates <FunctionLogicalId>Url resource for FunctionUrlConfig,
-     reference it as !GetAtt <FunctionLogicalId>Url.FunctionUrl in Outputs
+   - Each Output URL = !Sub https://\${AppHttpApi}.execute-api.\${AWS::Region}.amazonaws.com/<widget-slug>
+     (full URL including the path, so the frontend can POST to it directly)
 
 4. Deployment — GitHub Actions (.github/workflows/deploy.yml)
    - Trigger: push to main + workflow_dispatch
@@ -1489,7 +1622,7 @@ ${cfOutputs}
        --stack-name ${slug(appName)||'my-app'}
        --s3-bucket \${{ secrets.SAM_DEPLOY_BUCKET }}
        --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM
-       --region ap-southeast-1
+       --region ap-southeast-5
        --no-confirm-changeset
        --no-fail-on-empty-changeset
    - Read all outputs from CloudFormation describe-stacks using a helper function:
@@ -1503,7 +1636,7 @@ ${sedInjects || '     (no URL injection needed)'}
 5. Pre-deployment checklist (tell the user):
    - Enable Bedrock model access for:
 ${bedrockModelsToEnable}
-     in ap-southeast-1 via AWS Console → Bedrock → Model Access
+     in ap-southeast-5 (Malaysia) via AWS Console → Bedrock → Model Access
      (first-time accounts must submit a use-case form)
    - The global. inference profile routes worldwide for maximum throughput,
      so IAM must use * for region
@@ -1541,7 +1674,7 @@ SCREENSHOTS ATTACHED
     funcReqs.push('- Mobile-responsive layout');
 
     const apiRoutes = aiWidgets.map(w =>
-      `    ├── POST /api/${slug(w.title)}  →  ${snake(w.title)}.py  →  Bedrock ${MODEL_IDS[w.model]||'claude-3-sonnet'}`
+      `    ├── POST /api/${slug(w.title)}  →  ${snake(w.title)}.py  →  Bedrock ${MODEL_IDS[w.model]||'global.anthropic.claude-haiku-4-5-20251001-v1:0'}`
     ).join('\n');
 
     const documentWidgets = widgets.filter(w => w.type === 'document');
@@ -1549,7 +1682,7 @@ SCREENSHOTS ATTACHED
     const lambdaDetails = aiWidgets.map(w => {
       let detail = `#### ${w.title} Lambda (\`${snake(w.title)}.py\`)
 - Route: POST /api/${slug(w.title)}
-- Model: ${MODEL_IDS[w.model] || 'anthropic.claude-3-sonnet-20240229-v1:0'}`;
+- Model: ${MODEL_IDS[w.model] || 'global.anthropic.claude-haiku-4-5-20251001-v1:0'}`;
       if (w.type === 'text-generation') {
         detail += `\n- Input body fields: ${w.refs ? w.refs.split(',').map(r=>'`'+snake(r.trim())+'`').join(', ') : '(from form inputs)'}`;
         detail += `\n- Prompt template:\n  \`\`\`\n  ${(w.prompt||'[prompt]').replace(/\n/g,'\n  ')}\n  \`\`\``;
@@ -1609,7 +1742,7 @@ SCREENSHOTS ATTACHED
       ...aiWidgets.map((w,i) => ({
         id: 3+i,
         title: `Build Lambda: ${w.title}`,
-        desc: `Create \`backend/lambda/${snake(w.title)}.py\`\n- Handler: \`handler(event, context)\`\n- Parse JSON body, build prompt, call \`bedrock.invoke_model()\`\n- Model: \`${MODEL_IDS[w.model]||'anthropic.claude-3-sonnet-20240229-v1:0'}\`\n- Return \`{"result": text}\` with CORS headers`
+        desc: `Create \`backend/lambda/${snake(w.title)}.py\`\n- Handler: \`handler(event, context)\`\n- Parse JSON body, build prompt, call \`bedrock.invoke_model()\`\n- Model: \`${MODEL_IDS[w.model]||'global.anthropic.claude-haiku-4-5-20251001-v1:0'}\`\n- Return \`{"result": text}\` with CORS headers`
       })),
       { id: 3+aiWidgets.length, title:'Build SAM template (infra/template.yaml)',
         desc:`Define:\n- ${aiWidgets.length} AWS::Serverless::Function resources\n- 1 AWS::Serverless::Api (prod, CORS *)\n- 1 AWS::S3::Bucket (static website)\n- 1 AWS::IAM::Role (bedrock:InvokeModel only)\n- Outputs: ApiUrl, FrontendBucketName, FrontendUrl` },
@@ -1947,6 +2080,8 @@ SCREENSHOTS ATTACHED
     You do <strong style="color:#fff">not</strong> create an AWS account — credentials are provided for you.
   </div>
 
+  <div class="tip">Your lease expired, or you were given a new sandbox account, and your app stopped working? Follow the <a href="redeploy-sandbox.html"><strong>Redeploy guide</strong></a> to get it running again in about 20 minutes.</div>
+
   <!-- SECTION: What kind of sandbox do you have? -->
   <h3 style="margin-top:0">What Kind of Sandbox Do You Have?</h3>
   <table>
@@ -2011,7 +2146,7 @@ SCREENSHOTS ATTACHED
     <tr><td>Credentials expire</td><td>Deployment fails after session ends</td><td>Re-run deployment before session expires, or re-enter fresh credentials</td></tr>
     <tr><td>Bedrock may not be pre-enabled</td><td>Model access request may be blocked</td><td>Check if lab pre-enables Bedrock, or use a model that is already available</td></tr>
     <tr><td>S3 bucket names may be pre-set</td><td>Cannot choose any bucket name</td><td>Use the lab-provided bucket name or prefix</td></tr>
-    <tr><td>Region may be locked</td><td>Must deploy to a specific region</td><td>Check the lab instructions — usually <code>ap-southeast-1</code></td></tr>
+    <tr><td>Region may be locked</td><td>Must deploy to a specific region</td><td>Check the lab instructions — in our sandbox use <code>ap-southeast-5</code> (Malaysia)</td></tr>
   </table>
 
   <!-- SECTION: Step by step -->
@@ -2039,7 +2174,7 @@ SCREENSHOTS ATTACHED
       <div class="sandbox-step-title">Check What Region and Services Are Available</div>
       <p>In the AWS Console (opened from your lab panel), check:</p>
       <ol>
-        <li>The region shown in the top right — note it down (e.g. <code>ap-southeast-1</code>)</li>
+        <li>The region shown in the top right — note it down (e.g. <code>ap-southeast-5</code>)</li>
         <li>Go to <strong>Amazon Bedrock → Model access</strong> — check if Claude models show <strong>Access granted</strong></li>
         <li>Go to <strong>S3</strong> — check if you can create buckets, or if one is pre-created for you</li>
         <li>Go to <strong>IAM → Roles</strong> — look for a role named <code>LabRole</code> or <code>EMR_EC2_DefaultRole</code> — copy its ARN</li>
@@ -2059,7 +2194,7 @@ SCREENSHOTS ATTACHED
         <li>Claude Instant (older labs)</li>
         <li>Claude 3 Sonnet or Haiku (newer labs)</li>
       </ul>
-      <div class="tip">If Claude 3 Sonnet is not available, use <strong>Amazon Titan Text Express</strong> — update the model ID in your Lambda functions to <code>amazon.titan-text-express-v1</code>.</div>
+      <div class="tip">If Claude is not available, use <strong>Amazon Nova 2 Lite</strong> — update the model ID in your Lambda functions to <code>global.amazon.nova-2-lite-v1:0</code>.</div>
     </div>
   </div>
 
@@ -2131,7 +2266,7 @@ CalorieScannerFunction:
     aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
     aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
     aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}   # ← add this line
-    aws-region: ap-southeast-1</code></pre>
+    aws-region: ap-southeast-5</code></pre>
     </div>
   </div>
 
@@ -2148,7 +2283,7 @@ CalorieScannerFunction:
         <tr><td><code>AccessDenied: bedrock:InvokeModel</code></td><td>The LabRole may not have Bedrock permissions. Ask your lab instructor, or check if a different role has Bedrock access.</td></tr>
         <tr><td><code>BucketAlreadyExists</code></td><td>The S3 bucket name is taken. Add more random characters to the bucket name.</td></tr>
         <tr><td><code>No changes to deploy</code></td><td>This is fine — your stack is already up to date.</td></tr>
-        <tr><td>Bedrock model not found</td><td>The model is not enabled in this lab. Switch to <code>amazon.titan-text-express-v1</code> in your Lambda functions.</td></tr>
+        <tr><td>Bedrock model not found</td><td>The model is not enabled in this lab, or you used a plain model ID. Use the <code>global.</code> ID, for example <code>global.anthropic.claude-haiku-4-5-20251001-v1:0</code> or <code>global.amazon.nova-2-lite-v1:0</code>.</td></tr>
       </table>
     </div>
   </div>
@@ -2196,7 +2331,7 @@ CalorieScannerFunction:
   <p>Right now your app URL starts with <code>http://</code> — no padlock. Most browsers show a "Not Secure" warning, and copy buttons only work on HTTPS pages. CloudFront gives you HTTPS for free.</p>
   <ol>
     <li>In the AWS Console, search for <strong>CloudFront</strong> → <strong>Create a CloudFront distribution</strong></li>
-    <li>For <strong>Origin domain</strong>, select your frontend S3 bucket (the <code>.s3-website-ap-southeast-1.amazonaws.com</code> endpoint)</li>
+    <li>For <strong>Origin domain</strong>, select your frontend S3 bucket (the <code>.s3-website.ap-southeast-5.amazonaws.com</code> endpoint — note the dot after <code>s3-website</code> in Malaysia)</li>
     <li>For <strong>Viewer protocol policy</strong>, select <strong>Redirect HTTP to HTTPS</strong></li>
     <li>Leave all other settings as default → <strong>Create distribution</strong></li>
     <li>Wait 5–10 minutes for status to change to <strong>Enabled</strong></li>
@@ -2225,10 +2360,10 @@ CalorieScannerFunction:
   <p>Blocks bots and prevents abuse. Costs ~$5/month.</p>
   <ol>
     <li>AWS Console → <strong>WAF & Shield</strong> → <strong>Create web ACL</strong></li>
-    <li>Resource type: Regional → Region: ap-southeast-1 → Name: <code>my-app-waf</code></li>
+    <li>Resource type: Regional → Region: ap-southeast-5 → Name: <code>my-app-waf</code></li>
     <li>Add rules → Add managed rule groups → enable <strong>AWSManagedRulesCommonRuleSet</strong></li>
     <li>Add your own rule → Rate-based → limit: 100 per 5 min → Action: Block</li>
-    <li>Create web ACL → then attach to API Gateway: API Gateway → your API → Stages → prod → WAF tab → select your ACL</li>
+    <li>Create web ACL → then attach to API Gateway: API Gateway → your API → <strong>Stages</strong> → click your deployed stage (usually named <code>Prod</code>) → WAF tab → select your ACL</li>
   </ol>
 
   <h3>9.4 Add Chat Session Persistence (Chatbot Apps Only)</h3>
@@ -2237,14 +2372,14 @@ CalorieScannerFunction:
     <li>AWS Console → <strong>DynamoDB</strong> → <strong>Create table</strong></li>
     <li>Table name: <code>my-app-chat-sessions</code> — Partition key: <code>session_id</code> (String) → Create table</li>
     <li>Open Kiro, share your chatbot Lambda function, ask: <em>"Update this Lambda to store and retrieve conversation history from DynamoDB table my-app-chat-sessions, keyed by session_id. Add a 24-hour TTL."</em></li>
-    <li>IAM → your Lambda role → Add permissions → <code>AmazonDynamoDBFullAccess</code></li>
+    <li>Open Kiro, share your Lambda's IAM role name, and ask: <em>"Generate an IAM policy that only allows GetItem, PutItem, UpdateItem, and DeleteItem on my DynamoDB table my-app-chat-sessions, not full DynamoDB access."</em> Attach the generated policy via IAM → your Lambda role → Add permissions → Create inline policy</li>
     <li>Open Kiro, share <code>index.html</code>, ask: <em>"Generate a unique session_id on page load and include it in every chat API request. Add a Clear Chat button."</em></li>
     <li>Upload updated files to GitHub → redeploy</li>
   </ol>
   <div class="tip">DynamoDB — a database — stores each conversation. "Partition key" is just the unique ID for each conversation. "TTL" means Time To Live — old conversations are automatically deleted after 24 hours.</div>
 
   <h3>9.5 Large File Uploads (File Upload Apps Only)</h3>
-  <p><strong>Default behaviour:</strong> The generated app reads files in the browser using FileReader, converts to base64, and sends directly in the Lambda request body. This works for files up to ~15MB — Lambda Function URLs support 20MB payloads, and base64 adds ~33% overhead. Most photos, PDFs, DOCX, and CSV files fall well within this limit.</p>
+  <p><strong>Default behaviour:</strong> The generated app reads files in the browser using FileReader, converts to base64, and sends directly in the Lambda request body. This works for files up to about 4MB — a Lambda request can be at most 6MB and base64 adds ~33% overhead. Most photos, PDFs, DOCX, and CSV files fall within this limit; for bigger files, shrink or split them first.</p>
   <p><strong>Only needed for files larger than ~15MB:</strong></p>
   <ol>
     <li>Open Kiro, share your <code>infra/template.yaml</code> and file-handling Lambda</li>
@@ -2316,41 +2451,41 @@ CalorieScannerFunction:
   <div class="faq-section-title">Getting Started</div>
 
   <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Do I need to know how to code? <span>+</span></div><div class="faq-a">No. You use Kiro (an AI assistant) to generate all the code, and GitHub's web interface to upload it. No coding required.</div></div>
-  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How long does this take? <span>+</span></div><div class="faq-a">About 2–3 hours for a complete deployment. The quick path (Steps 0–8) takes about 2 hours. Adding HTTPS and security hardening (Step 9) adds another 30–45 minutes.</div></div>
+  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How long does this take? <span>+</span></div><div class="faq-a">About 1.5–2.25 hours for a complete deployment. Steps 1–8 (a working app, no custom domain) take about 1.5 hours. Adding HTTPS and security hardening (Step 9) adds another 20–45 minutes.</div></div>
   <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How much does it cost? <span>+</span></div><div class="faq-a">For a personal app with low traffic (under 100 requests/day), it costs ~$0 — covered by the AWS free tier. At 1,000 requests/day, expect ~$1–3/month. The main cost is Bedrock (Claude) at roughly $0.003 per AI request.</div></div>
-  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Why do I need a credit card if it's free? <span>+</span></div><div class="faq-a">AWS requires a credit card to verify your identity and prevent abuse. You will not be charged unless you exceed the free tier limits. Set a billing alarm in Step 8.7 to get an email if any charges appear.</div></div>
+  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Why do I need a credit card if it's free? <span>+</span></div><div class="faq-a">AWS requires a credit card to verify your identity and prevent abuse. You will not be charged unless you exceed the free tier limits. To get an email if any charges appear: AWS Console → <strong>Billing and Cost Management</strong> → <strong>Budgets</strong> → <strong>Create budget</strong> → choose a small monthly amount (e.g. $5) → add your email for alerts.</div></div>
 
   <div class="faq-section-title">Deployment</div>
 
-  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">My deployment failed. What do I do? <span>+</span></div><div class="faq-a">Click on the failed step in GitHub Actions to see the error message. Check the troubleshooting table in Step 7.4. Copy the error message and paste it into Kiro — it will help diagnose the problem.</div></div>
+  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">My deployment failed. What do I do? <span>+</span></div><div class="faq-a">Click on the failed step in GitHub Actions to see the error message. Check the "If Something Goes Wrong" troubleshooting table in Step 7. Copy the error message and paste it into Kiro — it will help diagnose the problem.</div></div>
   <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">The deployment says "No changes to deploy." Is that an error? <span>+</span></div><div class="faq-a">No — it means your app is already up to date. This is fine.</div></div>
-  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">My app deployed but the URL shows an error. What do I do? <span>+</span></div><div class="faq-a">1. Check that the API key in GitHub secrets matches the one you set in API Gateway (Step 7.5). 2. Check CloudWatch logs (Step 8.6) for error messages. 3. Make sure Bedrock model access is granted (Step 3.3).</div></div>
+  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">My app deployed but the URL shows an error. What do I do? <span>+</span></div><div class="faq-a">1. Check that the API key in your frontend matches API_KEY_VALUE from Step 6 (see Step 8's "Add Your API Key to the Frontend"). 2. Check CloudWatch logs (Step 8's "Check Your Logs") for error messages. 3. Make sure Bedrock model access is granted (Step 3).</div></div>
 
   <div class="faq-section-title">The App</div>
 
   <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">The first request is very slow (10–15 seconds). Is something wrong? <span>+</span></div><div class="faq-a">No — this is called a "cold start." Lambda sleeps when not in use and takes a moment to wake up. Subsequent requests are much faster (1–3 seconds).</div></div>
-  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">My AI output shows symbols like **bold** instead of formatted text. <span>+</span></div><div class="faq-a">You need to add markdown rendering. Follow Step 5.8 to add marked.js to your frontend.</div></div>
+  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">My AI output shows symbols like **bold** instead of formatted text. <span>+</span></div><div class="faq-a">Claude writes in markdown (the <code>**bold**</code> / <code>## heading</code> style), but a plain web page doesn't render that automatically — you need a small library to convert it to real HTML. Open Kiro, share your <code>frontend/index.html</code>, and ask: <em>"Add the marked.js library from a CDN, and use it to render the AI output as formatted HTML instead of raw markdown text."</em> Upload the updated file (same as Step 5) to redeploy.</div></div>
   <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">The copy button doesn't work. <span>+</span></div><div class="faq-a">Copy buttons require HTTPS. Add CloudFront (Step 9.1) to get HTTPS, then test again.</div></div>
   <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Bedrock returned an empty response (no error, just blank). <span>+</span></div><div class="faq-a">Claude sometimes refuses to answer certain types of content due to its safety filters. This is not an error — it is the model declining to respond. Try rephrasing your prompt to be more specific and less ambiguous.</div></div>
   <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How do I change what the AI says? <span>+</span></div><div class="faq-a">Edit the prompt in your Lambda function file. See Step 10 for how to update and redeploy.</div></div>
 
   <div class="faq-section-title">Security & Cost</div>
 
-  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Is my app secure? <span>+</span></div><div class="faq-a">After completing Steps 7.5 (API key) and 9.1 (CloudFront), your app has: API key authentication, HTTPS, input length limits, and scoped IAM permissions. For a personal app, this is solid. For a public app with many users, also add WAF (Step 9.3).</div></div>
+  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Is my app secure? <span>+</span></div><div class="faq-a">After completing Step 6/8 (API key) and Step 9.1 (CloudFront), your app has: API key authentication, HTTPS, input length limits, and scoped IAM permissions. For a personal app, this is solid. For a public app with many users, also add WAF (Step 9.3).</div></div>
   <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">I got an unexpected AWS bill. What happened? <span>+</span></div><div class="faq-a">The most common causes: 1. You left a resource running that is not in the free tier. 2. Your app received much more traffic than expected. 3. You have multiple stacks deployed. Go to AWS Console → Billing → Cost Explorer to see which service is charging you.</div></div>
-  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How do I stop all charges immediately? <span>+</span></div><div class="faq-a">Delete your CloudFormation stack (Step 10 — Delete Your App). This removes Lambda, API Gateway, and S3. Also disable your API key in API Gateway to stop any in-flight requests.</div></div>
+  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How do I stop all charges immediately? <span>+</span></div><div class="faq-a">Delete your CloudFormation stack — see the "Delete Your App" section at the end of Step 10. This removes Lambda, API Gateway, and S3.</div></div>
 
   <div class="faq-section-title">Sandbox / Lab</div>
 
-  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">My lab session expired and the app stopped working. What do I do? <span>+</span></div><div class="faq-a">Start a new lab session, copy the new credentials (Key ID + Secret + Session Token), update all 3 credential secrets in GitHub, and redeploy.</div></div>
-  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">My lab doesn't have Claude. What model can I use? <span>+</span></div><div class="faq-a">Check Bedrock → Model access for models showing "Access granted." Amazon Titan Text Express (amazon.titan-text-express-v1) is usually pre-enabled. Update the model ID in your Lambda functions to match.</div></div>
+  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">My lab session expired and the app stopped working. What do I do? <span>+</span></div><div class="faq-a">Start a new lab session, copy the new credentials (Key ID + Secret + Session Token), update all 3 credential secrets in GitHub, and redeploy. For the full walkthrough see the <a href="redeploy-sandbox.html">Redeploy guide</a>.</div></div>
+  <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">My lab doesn't have Claude. What model can I use? <span>+</span></div><div class="faq-a">Check Bedrock → Model access for models showing "Access granted." Amazon Nova 2 Lite (global.amazon.nova-2-lite-v1:0) is a good low-cost alternative. Update the model ID in your Lambda functions to match.</div></div>
 
   <div class="faq-section-title">Still Stuck?</div>
   <div style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:10px;padding:16px;margin-top:12px;font-size:13px;color:#ccc">
     <ol style="margin:0;padding-left:20px">
       <li>Copy the exact error message and paste it into Kiro — describe what step you were on</li>
-      <li>Check the CloudWatch logs for your Lambda function (Step 8.6)</li>
-      <li>Re-read the troubleshooting table in Step 7.4</li>
+      <li>Check the CloudWatch logs for your Lambda function (Step 8's "Check Your Logs")</li>
+      <li>Re-read the "If Something Goes Wrong" troubleshooting table in Step 7</li>
       <li>Check the AWS Service Health Dashboard at <a href="https://status.aws.amazon.com" target="_blank">status.aws.amazon.com</a> for outages</li>
     </ol>
   </div>
