@@ -71,7 +71,7 @@
   <div class="inner">
     <a href="/" class="logo">📚 Elite Academy Docs</a>
     <div class="links">
-      <a href="/tutorials/partyrock-to-aws/tutorial.html">Tutorials</a>
+      <a href="/tutorials/index.html">Tutorials</a>
       <a href="/guides/index.html" class="active">Guides</a>
     </div>
   </div>
@@ -106,15 +106,15 @@
   <p>When Kiro opens for the first time, you'll see a sign-in screen.</p>
 
   <ol>
-    <li>Click <strong>"Sign in with organizational identity"</strong> (NOT "Sign in with Builder ID" or social login)</li>
+    <li>Choose <strong>"Your organization"</strong> (NOT AWS Builder ID, GitHub or Google), then select <strong>AWS IAM Identity Center</strong></li>
   </ol>
 
   <div class="login-box">
     Welcome to Kiro<br><br>
-    [ Sign in with Builder ID &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ]<br>
-    [ Sign in with social login &nbsp;&nbsp;&nbsp;&nbsp; ]<br><br>
+    [ GitHub &nbsp;&nbsp; Google &nbsp;&nbsp; AWS Builder ID ]<br><br>
     ──────── OR ────────<br><br>
-    [ <span class="highlight">Sign in with organizational identity</span> ] ← ✅ Click this
+    [ <span class="highlight">Your organization</span> ] ← ✅ Click this<br>
+    <span style="font-size:11px">(exact labels can change between Kiro versions)</span>
   </div>
 
   <ol start="2">
@@ -126,6 +126,7 @@
     <li>Enter the <strong>Region</strong>:</li>
   </ol>
   <pre><code>ap-southeast-1</code></pre>
+  <div class="tip">This is the region where our IAM Identity Center is enabled (Singapore). It is not the region you deploy apps in (ap-southeast-5 in the tutorials), and it can differ from the region of the Kiro profile. If sign-in fails, check that the Start URL and Region belong to the same Identity Center instance.</div>
 
   <ol start="4">
     <li>Click <strong>"Continue"</strong></li>
@@ -150,14 +151,9 @@
   <p>Once signed in, verify your plan is active:</p>
   <ol>
     <li>In Kiro, click on your profile icon (bottom-left)</li>
-    <li>You should see:
-      <ul>
-        <li><strong>Plan:</strong> Kiro Pro (1,000 credits/month)</li>
-        <li><strong>Organization:</strong> Elite Academy</li>
-      </ul>
-    </li>
+    <li>You should see your subscription and credit balance. The plan name and monthly credits are set by your administrator (credits may be pooled), so the numbers can differ between users.</li>
   </ol>
-  <div class="tip">If you see "Free" instead, sign out and sign in again using the organizational identity method.</div>
+  <div class="tip">If you see a free or individual plan instead, sign out (command palette → <strong>Kiro: Sign Out</strong>) and sign in again with <strong>Your organization</strong>.</div>
 
   <!-- Troubleshooting -->
   <h2>Troubleshooting</h2>
@@ -166,16 +162,16 @@
     <tr><td>"Start URL not found"</td><td>Make sure you entered <code>https://eliteacademy.awsapps.com/start</code> exactly</td></tr>
     <tr><td>"User not found"</td><td>Contact your admin — your email may not be registered yet</td></tr>
     <tr><td>"Invalid password"</td><td>Use the password reset link from your email, or ask admin to resend</td></tr>
-    <tr><td>Still on Free plan after sign-in</td><td>Sign out completely → close Kiro → reopen → sign in with organizational identity</td></tr>
+    <tr><td>Still on Free plan after sign-in</td><td>Sign out completely → close Kiro → reopen → sign in with Your organization</td></tr>
     <tr><td>"Subscription pending"</td><td>Your subscription is being provisioned — wait a few minutes and restart Kiro</td></tr>
     <tr><td>Browser doesn't open</td><td>Copy the URL shown in Kiro and paste it in your browser manually</td></tr>
   </table>
 
   <!-- Important Notes -->
   <h2>Important Notes</h2>
-  <div class="warning">Do NOT sign in with Builder ID or social login — this will create a separate individual account and you won't get the enterprise subscription.</div>
-  <div class="warning">If you previously had a personal Kiro account, sign out of it first, then sign in with organizational identity.</div>
-  <div class="warning">Credits are shared — your Kiro Pro plan gives you 1,000 credits/month. Use them wisely for your project.</div>
+  <div class="warning">Do NOT sign in with Builder ID, GitHub or Google — that is a separate individual account and you won't get the organization subscription.</div>
+  <div class="warning">If you previously had a personal Kiro account, sign out of it first, then sign in with Your organization.</div>
+  <div class="warning">Credits may be drawn from a pool shared with other participants. Check your balance in Kiro and use credits wisely.</div>
 
   <!-- Quick Reference -->
   <h2>Quick Reference</h2>
@@ -183,23 +179,24 @@
     <table>
       <tr><th>Setting</th><th>Value</th></tr>
       <tr><td>Start URL</td><td><code>https://eliteacademy.awsapps.com/start</code></td></tr>
-      <tr><td>Region</td><td><code>ap-southeast-1</code></td></tr>
+      <tr><td>Region</td><td><code>ap-southeast-1</code> (the IAM Identity Center region)</td></tr>
       <tr><td>Your username</td><td>Your registered email address</td></tr>
-      <tr><td>Plan</td><td>Kiro Pro (1,000 credits/month)</td></tr>
-      <tr><td>Organization</td><td>Elite Academy</td></tr>
+      <tr><td>Plan / credits</td><td>Assigned by your administrator (shown in Kiro)</td></tr>
     </table>
   </div>
 
   <!-- What Can You Do -->
   <h2>What Can You Do with Kiro?</h2>
   <div class="cards">
-    <div class="card"><div class="icon">🤖</div><h4>AI Coding</h4><p>Claude Sonnet, Auto mode for intelligent assistance</p></div>
+    <div class="card"><div class="icon">🤖</div><h4>AI Coding</h4><p>Claude models and Auto mode for intelligent assistance</p></div>
     <div class="card"><div class="icon">📋</div><h4>Specs</h4><p>Structured development with requirements → design → tasks</p></div>
     <div class="card"><div class="icon">🔧</div><h4>MCP Tools</h4><p>AWS integration via Model Context Protocol</p></div>
     <div class="card"><div class="icon">💡</div><h4>Code Suggestions</h4><p>Intelligent completions and refactoring</p></div>
     <div class="card"><div class="icon">🏗️</div><h4>Build Faster</h4><p>Ship your project with AI assistance</p></div>
     <div class="card"><div class="icon">🪝</div><h4>Hooks</h4><p>Automate workflows triggered by IDE events</p></div>
   </div>
+
+  <p style="margin-top:32px;font-size:13px;color:#888">Last verified: 2026-12 against the Kiro docs (authentication and supported regions).</p>
 
   <!-- Need Help -->
   <h2>Need Help?</h2>

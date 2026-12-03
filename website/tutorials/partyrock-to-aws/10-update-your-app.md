@@ -15,8 +15,8 @@ fix a typo, add a new feature, or change the design. This step shows you how.
 ## How Updates Work
 
 Every time you push (save) a change to your GitHub repository, the deployment
-workflow runs automatically and updates your live app. You do not need to do
-anything in the AWS Console — GitHub handles it.
+workflow runs automatically and updates your live app (Path A, OIDC). Sandbox users (Path B) redeploy
+with `sam deploy` from Kiro or CloudShell instead (about 20–30 minutes for a full redeploy to a new sandbox).
 
 The process is:
 1. Edit a file in GitHub (or ask Kiro to edit it)
@@ -111,9 +111,9 @@ If you want to add a new AI output, a new input field, or a new feature:
 3. Wait for all steps to show green ✅ checkmarks (3–5 minutes)
 4. Refresh your live app URL — the change is live
 
-   > 💡 If you have CloudFront set up (Step 9.1), you may need to wait an extra
-   > minute for CloudFront to pick up the new version. Or you can force a refresh
-   > with `Ctrl+Shift+R` (Windows) or `Cmd+Shift+R` (Mac).
+   > 💡 CloudFront caches your files. The workflow must **invalidate the CloudFront cache** after uploading
+   > the frontend (`aws cloudfront create-invalidation --distribution-id ID --paths "/*"`). If you updated the
+   > frontend by hand, run that command, then refresh with `Ctrl+Shift+R` / `Cmd+Shift+R`.
 
 ---
 

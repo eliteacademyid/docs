@@ -68,7 +68,7 @@
   <div class="inner">
     <a href="/" class="logo">📚 Elite Academy Docs</a>
     <div class="links">
-      <a href="/tutorials/partyrock-to-aws/tutorial.html">Tutorials</a>
+      <a href="/tutorials/index.html">Tutorials</a>
       <a href="/guides/index.html" class="active">Guides</a>
     </div>
   </div>
@@ -136,15 +136,16 @@ The file is open. Fix it.</code></pre>
     <h3>What to do:</h3>
     <div class="prompt-box">
       <div class="label">Paste into Kiro chat</div>
-      <pre><code>I'm getting a CORS error when my frontend calls the Lambda function URL. 
+      <pre><code>I'm getting a CORS error when my frontend calls my API Gateway REST API.
 
-Error: Access to fetch at 'https://xxx.lambda-url.ap-southeast-1.on.aws/' 
-from origin 'http://my-bucket.s3-website...' has been blocked by CORS policy.
+Error: Access to fetch at 'https://xxx.execute-api.ap-southeast-5.amazonaws.com/Prod/...' 
+from origin 'https://dxxxx.cloudfront.net' has been blocked by CORS policy.
 
-My Lambda is a Flask app using Lambda Web Adapter with response streaming. 
-Fix the CORS headers in my Lambda function.</code></pre>
+My backend is a Lambda function behind an API Gateway REST API (Lambda proxy integration).
+Fix the CORS setup in template.yaml (allowed origin = my CloudFront domain) and make my 
+Lambda return the Access-Control-Allow-Origin header on every response, including errors.</code></pre>
     </div>
-    <div class="tip">CORS errors are almost always fixed in the backend (Lambda), not the frontend. Kiro knows this and will update the right file.</div>
+    <div class="tip">CORS errors are fixed on the backend (API Gateway / Lambda), not the frontend. A 4xx/5xx response without CORS headers also shows up as a CORS error, so check CloudWatch logs for the real error.</div>
   </div>
 
   <!-- Deployment Errors -->
@@ -198,12 +199,12 @@ My template.yaml is open. Fix it.</code></pre>
     <h3>What to do:</h3>
     <table>
       <tr><th>Error</th><th>Fix</th></tr>
-      <tr><td><code>ExpiredTokenException</code></td><td>Your session token expired. Get fresh credentials from the <a href="/guides/aws-sandbox.html">sandbox portal</a> and update GitHub secrets.</td></tr>
-      <tr><td><code>InvalidClientTokenId</code></td><td>Access key is wrong. Double-check the <code>AWS_ACCESS_KEY_ID</code> secret — no extra spaces.</td></tr>
+      <tr><td><code>ExpiredTokenException</code></td><td>Your session token expired. Sign in again (<code>aws sso login</code>) or get fresh credentials from the <a href="/guides/aws-sandbox.html">sandbox portal</a>, then rerun the command. Don't store sandbox credentials in GitHub secrets.</td></tr>
+      <tr><td><code>InvalidClientTokenId</code></td><td>The credentials are wrong or incomplete. Copy all three values again (key ID, secret, session token) with no extra spaces, or sign in again with SSO.</td></tr>
       <tr><td><code>Access Denied</code></td><td>Your IAM role doesn't have the required permission. Tell Kiro which action was denied.</td></tr>
-      <tr><td><code>Credentials could not be loaded</code></td><td>GitHub secrets are not set or named incorrectly. Check Settings → Secrets.</td></tr>
+      <tr><td><code>Credentials could not be loaded</code></td><td>Nothing is signed in. Locally, run <code>aws sso login</code>. In GitHub Actions with OIDC, check <code>role-to-assume</code> and that the workflow has <code>permissions: id-token: write</code>.</td></tr>
     </table>
-    <div class="warning">Credential errors are NOT code bugs — Kiro can explain them but you need to update secrets manually in GitHub.</div>
+    <div class="warning">Credential errors are NOT code bugs — Kiro can explain them, but you must sign in again yourself. Never paste access keys or session tokens into Kiro chat.</div>
   </div>
 
   <!-- Bedrock Errors -->
@@ -215,12 +216,12 @@ My template.yaml is open. Fix it.</code></pre>
     <h3>Common errors:</h3>
     <table>
       <tr><th>Error</th><th>Fix</th></tr>
-      <tr><td><code>AccessDeniedException</code></td><td>Model not enabled. Go to Bedrock → Model access → enable the model.</td></tr>
-      <tr><td><code>ModelNotReadyException</code></td><td>Model access is still pending. Wait a few minutes and retry.</td></tr>
+      <tr><td><code>AccessDeniedException</code></td><td>Model not usable yet. The "Model access" page is retired; for Anthropic models submit the one-time use case details form in Bedrock → Model catalog. Also check the Lambda role allows <code>bedrock:InvokeModel</code> on the exact model/inference-profile ARN you use, and that an SCP does not block it.</td></tr>
+      <tr><td><code>ModelNotReadyException</code></td><td>The model is not ready yet (for example right after submitting the use case form). Wait a few minutes and retry.</td></tr>
       <tr><td><code>ValidationException</code></td><td>Bad request format. Paste the full error into Kiro — it'll fix the API call.</td></tr>
       <tr><td><code>ThrottlingException</code></td><td>Too many requests. Add retry logic — ask Kiro to add exponential backoff.</td></tr>
-      <tr><td><code>ModelTimeoutException</code></td><td>Request took too long. Reduce prompt length or increase Lambda timeout.</td></tr>
-      <tr><td>Empty response (no error)</td><td>Claude's safety filter declined. Rephrase the prompt to be more specific.</td></tr>
+      <tr><td><code>ModelTimeoutException</code></td><td>Request took too long. Shorten the prompt or lower <code>maxTokens</code>. Don't just raise the Lambda timeout: API Gateway REST APIs cut the connection at 29 seconds by default.</td></tr>
+      <tr><td>Empty response (no error)</td><td>Log the <code>stopReason</code> from the response. <code>max_tokens</code> means raise <code>maxTokens</code> or shorten the prompt; <code>content_filtered</code> or a guardrail intervention means rephrase the prompt.</td></tr>
     </table>
     <div class="prompt-box">
       <div class="label">Paste into Kiro chat</div>
@@ -240,10 +241,10 @@ My Lambda function file is open. Fix the Bedrock API call.</code></pre>
     <li><span class="step-badge">2</span> <strong>Open the relevant file</strong> — open the file that's causing the issue in Kiro (Lambda function, template.yaml, index.html, deploy.yml)</li>
     <li><span class="step-badge">3</span> <strong>Paste and ask</strong> — paste the error into Kiro chat with one sentence of context</li>
     <li><span class="step-badge">4</span> <strong>Apply the fix</strong> — Kiro edits the file directly. Review the change.</li>
-    <li><span class="step-badge">5</span> <strong>Redeploy</strong> — commit the fix to GitHub and let Actions redeploy</li>
+    <li><span class="step-badge">5</span> <strong>Redeploy</strong> — commit the fix to GitHub and let Actions redeploy, or run <code>sam deploy</code> again if you deploy from Kiro/CloudShell</li>
   </ol>
 
-  <div class="tip">If Kiro's first fix doesn't work, paste the NEW error back into chat. Kiro learns from each attempt and narrows down the issue.</div>
+  <div class="tip">If Kiro's first fix doesn't work, paste the NEW error back into chat. Kiro uses the new error as extra context, which often narrows down the issue.</div>
 
   <!-- Where to Find Errors -->
   <h2>Where to Find Error Messages</h2>
@@ -267,6 +268,8 @@ My Lambda function file is open. Fix the Bedrock API call.</code></pre>
     <li><strong>One error at a time</strong> — fix the first error, redeploy, then tackle the next one</li>
     <li><strong>Ask for explanation</strong> — add "explain what went wrong" if you want to learn, not just fix</li>
   </ul>
+
+  <p style="font-size:13px;color:#888">Last verified: 2026-12 (Bedrock model access, API Gateway limits).</p>
 
   <!-- Example Prompts -->
   <h2>Ready-to-Use Prompts</h2>

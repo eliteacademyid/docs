@@ -184,17 +184,18 @@
   <div class="tip">Your app is just code. The code lives on GitHub and was never deleted, so a redeploy is a copy-and-run exercise. Most teams are live again in about 20 minutes.</div>
 
   <h3 id="what-happens">What Happens When a Sandbox Lease Ends</h3>
-  <p>When a lease ends, the sandbox account is wiped clean and returned to the pool. A new lease gives you an AWS account that is almost always <strong style="color:#fff">a different one</strong> (a new Account ID), with nothing in it.</p>
+  <p>A lease has three states. <strong>Active</strong>: you have full access. <strong>Frozen</strong>: the budget or time limit was reached, and your access is blocked or limited. <strong>Expired</strong>: the account is cleaned and every resource in it is deleted, then it returns to the pool. A new lease gives you an AWS account that is almost always <strong style="color:#fff">a different one</strong> (a new Account ID), with nothing in it.</p>
+  <p>Your app stops because the account it ran in was wiped. It is not because of temporary credentials: Lambda calls Bedrock with its own <strong>execution role</strong>, not with your sandbox sign-in. Details can differ per cohort, so check with your coach.</p>
   <table>
     <tr><th>Item</th><th>After expiry</th><th>What to do</th></tr>
     <tr><td>Your code and workflow files on GitHub</td><td>✅ Kept</td><td>Nothing</td></tr>
     <tr><td>Your API key value, if your app uses one (the string you chose in Step 6)</td><td>✅ Kept (it's just a string)</td><td>Reuse the same value</td></tr>
-    <tr><td>Your GitHub secrets</td><td>⚠️ Kept, but the AWS keys inside no longer work</td><td>Kiro does not need them. Replace them only for the optional GitHub Actions deploy</td></tr>
+    <tr><td>Your GitHub secrets</td><td>⚠️ Kept, but any AWS values inside (such as a role ARN) point to the old account</td><td>Kiro does not need them. Update them only for the optional GitHub Actions deploy</td></tr>
     <tr><td>AWS Account ID</td><td>🔄 New with a new lease</td><td><a href="#step1">Step 1</a></td></tr>
     <tr><td>Lambda, API Gateway, S3 buckets, CloudFormation stack</td><td>❌ Deleted</td><td>Redeploy (<a href="#step3">Step 3</a>)</td></tr>
-    <tr><td>IAM user <code>github-deployer</code> and its access keys</td><td>❌ Deleted</td><td>Only needed for the optional GitHub Actions deploy</td></tr>
+    <tr><td>IAM roles you created (for example a GitHub OIDC deploy role)</td><td>❌ Deleted</td><td>Only needed for the optional GitHub Actions deploy</td></tr>
     <tr><td>DynamoDB tables, uploaded files, CloudWatch logs</td><td>❌ Deleted for good</td><td>Re-create and re-seed (<a href="#step5">Step 5</a>)</td></tr>
-    <tr><td>CloudFront, certificate, WAF, custom domain</td><td>❌ Deleted</td><td>Optional (<a href="#step5">Step 5</a>)</td></tr>
+    <tr><td>CloudFront, certificate, WAF, custom domain</td><td>❌ Deleted</td><td>Created again by your template (<a href="#step5">Step 5</a>)</td></tr>
     <tr><td>Your API URL and website URL</td><td>🔄 New after redeploy</td><td><a href="#step4">Step 4</a></td></tr>
   </table>
 
@@ -204,7 +205,7 @@
     <li>Your GitHub repository still has <code>infra/template.yaml</code>, <code>backend/</code>, <code>frontend/</code> and <code>.github/workflows/deploy.yml</code></li>
     <li>If your app uses an API key (<code>API_KEY_VALUE</code> in Step 6 of the main tutorial), you have that value, or you are happy to make up a new 20+ character string</li>
     <li><a href="https://kiro.dev" target="_blank" rel="noopener">Kiro</a> is installed and signed in on your computer, and your project folder is open in it. Kiro installs everything else for you in Step 3</li>
-    <li>You know which region your app uses. The tutorial now uses <strong>Malaysia (<code>ap-southeast-5</code>)</strong>. Apps built earlier may still say <code>ap-southeast-1</code> inside <code>deploy.yml</code> (see the note in Step 3)</li>
+    <li>You know which region your app uses. The tutorial uses <strong>Malaysia (<code>ap-southeast-5</code>)</strong> for the app. Singapore (<code>ap-southeast-1</code>) appears only as the IAM Identity Center sign-in region. Apps built earlier may still say <code>ap-southeast-1</code> inside <code>deploy.yml</code> (see the note in Step 3)</li>
   </ul>
 
   <!-- STEP 1 -->
@@ -213,12 +214,12 @@
     <li>Open <a href="https://aws-sandbox.eliteacademy.id" target="_blank" rel="noopener">aws-sandbox.eliteacademy.id</a> → <strong>Leases</strong> → your new lease → <strong>Access Account</strong>.<br>
         Or go straight to the sign-in portal <a href="https://eliteacademy.awsapps.com/start" target="_blank" rel="noopener">eliteacademy.awsapps.com/start</a>, enter your email, and choose the account named like <code>ETA-Sandbox-NN</code> → <strong>Management console</strong>.</li>
     <li>Write down your <strong>Account ID</strong> (top-right corner, click your name). It is different from your old account.</li>
-    <li>Choose <strong>Asia Pacific (Malaysia)</strong> in the region menu (top-right). Sandbox accounts only allow these five regions:</li>
+    <li>Choose <strong>Asia Pacific (Malaysia)</strong> in the region menu (top-right). Sandbox accounts only allow these five regions (check with your coach if the list changes):</li>
   </ol>
   <table>
     <tr><th>Region</th><th>Code</th></tr>
     <tr><td><strong>Malaysia (recommended, used in this tutorial)</strong></td><td><code>ap-southeast-5</code></td></tr>
-    <tr><td>Singapore</td><td><code>ap-southeast-1</code></td></tr>
+    <tr><td>Singapore (also the sign-in region of IAM Identity Center)</td><td><code>ap-southeast-1</code></td></tr>
     <tr><td>Jakarta</td><td><code>ap-southeast-3</code></td></tr>
     <tr><td>N. Virginia</td><td><code>us-east-1</code></td></tr>
     <tr><td>Oregon</td><td><code>us-west-2</code></td></tr>
@@ -233,13 +234,13 @@
     <li>Search for <strong>Bedrock</strong> in the console, make sure you are in your region, then open <strong>Playground → Chat</strong>.</li>
     <li>Pick a model, type <code>hi</code>, and click <strong>Run</strong>. You should get an answer.</li>
   </ol>
-  <p>In current sandbox accounts the Anthropic models work without a separate <em>Model access</em> request. If Bedrock shows a form asking about your use case, fill it in (for example <em>"Student hackathon project"</em>) and wait for approval, which is usually instant.</p>
+  <p>The old <em>Model access</em> page is retired: serverless models turn on automatically the first time you use them. Anthropic (Claude) models need one extra step per account: the one-time <strong>use case details</strong> form (Bedrock console → <strong>Model catalog</strong> → pick a Claude model → <em>Submit use case details</em>). Fill it in (ask your coach for the company details) and wait for approval, usually a few minutes. Amazon Nova models need no form.</p>
 
   <h3>Model IDs That Work in a Sandbox</h3>
-  <p>Checked in a sandbox account, region Malaysia, in October 2026. Use these exact IDs in your Lambda code.</p>
+  <p>Last verified: 2026-12, region Malaysia. Use these exact IDs in your Lambda code. Prices change: check the <a href="https://aws.amazon.com/bedrock/pricing/" target="_blank" rel="noopener">Bedrock pricing page</a>.</p>
   <table>
     <tr><th>Model</th><th>ID to use in code</th><th>Notes</th></tr>
-    <tr><td><strong>Claude Haiku 4.5</strong> (recommended)</td><td><code>global.anthropic.claude-haiku-4-5-20251001-v1:0</code></td><td>Fast and cheap. Works in Malaysia and the other four regions. A brand-new account needs the one-time Anthropic form first.</td></tr>
+    <tr><td><strong>Claude Haiku 4.5</strong> (recommended)</td><td><code>global.anthropic.claude-haiku-4-5-20251001-v1:0</code></td><td>Fast and cheap. Works in Malaysia and the other four regions, after the one-time Anthropic use case form is approved for the account.</td></tr>
     <tr><td>Claude Haiku 5.5</td><td><code>global.anthropic.claude-haiku-5-5</code></td><td>Newer, but AWS enables it per account: it may answer "not available for this account"</td></tr>
     <tr><td>Claude Sonnet 5.5</td><td><code>global.anthropic.claude-sonnet-5-5</code></td><td>More capable, costs more per request</td></tr>
     <tr><td>Claude Sonnet 5</td><td><code>global.anthropic.claude-sonnet-5</code></td><td>Previous Sonnet generation</td></tr>
@@ -250,15 +251,15 @@
   </table>
   <div class="warning">Use the <code>global.</code> version of the ID. The plain ID <code>anthropic.claude-haiku-4-5-20251001-v1:0</code> fails with <em>"on-demand throughput isn’t supported"</em>. If your old code used the plain ID, change it in your Lambda file and in <code>template.yaml</code> before you redeploy.</div>
   <div class="tip">Image-generation models are not available in Malaysia. If your app has an image widget, ask Kiro to call the image model in <code>us-west-2</code> (Oregon, also allowed in the sandbox) and test it in the Playground first.</div>
-  <p>If your Lambda gets an <em>AccessDenied</em> that does <strong>not</strong> mention a service control policy, your function's role is missing Bedrock permissions. Make sure its policy in <code>template.yaml</code> includes:</p>
+  <p>If your Lambda gets an <em>AccessDenied</em> that does <strong>not</strong> mention a service control policy, your function's role is missing Bedrock permissions. Make sure its policy in <code>template.yaml</code> allows only the model your app uses. Example for Claude Haiku 4.5 (add the same three lines for each extra model, never use <code>foundation-model/*</code> or <code>inference-profile/global.*</code>):</p>
 <pre><code>- Effect: Allow
   Action:
     - bedrock:InvokeModel
     - bedrock:InvokeModelWithResponseStream
   Resource:
-    - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.*
-    - !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/*
-    - arn:aws:bedrock:::foundation-model/*</code></pre>
+    - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.anthropic.claude-haiku-4-5-20251001-v1:0
+    - !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0
+    - arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0</code></pre>
 
   <!-- STEP 3 -->
   <h3 id="step3">Step 3 — Let Kiro Deploy Everything</h3>
@@ -291,14 +292,14 @@ output = json
 Then run: aws sso login --profile sandbox . A browser opens: tell me to click Allow, then wait. Finally run aws sts get-caller-identity --profile sandbox and show the Account ID. It must equal the one I gave. If the session expires later (ExpiredToken), run the login again and continue.
 2. CONNECT THE AWS MCP SERVER (optional helper). Create or merge .kiro/settings/mcp.json in this project with a server named aws-mcp-sandbox: command uvx, timeout 100000, transport stdio, args ["mcp-proxy-for-aws@latest", "https://aws-mcp.us-east-1.api.aws/mcp", "--profile", "sandbox", "--metadata", "AWS_REGION=ap-southeast-5"]. Keep any other servers already in the file. If the server does not show up as connected, do not wait: continue with the normal aws and sam commands, and tell me I can reload MCP servers later.
 3. READ THE PROJECT. Read .github/workflows/deploy.yml and infra/template.yaml. Report the stack name, the template path, and every placeholder like __URL_*__ in frontend/index.html.
-4. FIX OLD REGION AND MODELS. Search the whole project for "ap-southeast-1" and other hard-coded regions, and for old model IDs. Change them to ap-southeast-5 in infra/template.yaml and .github/workflows/deploy.yml (also the Bedrock IAM ARNs). Use only these model IDs: global.anthropic.claude-haiku-4-5-20251001-v1:0 (recommended), global.anthropic.claude-haiku-5-5 (only if it works), global.anthropic.claude-sonnet-5-5, global.amazon.nova-2-lite-v1:0. For each model the IAM policy needs three ARNs: arn:aws:bedrock:ap-southeast-5:&lt;ACCOUNT_ID&gt;:inference-profile/&lt;id&gt;, arn:aws:bedrock:ap-southeast-5::foundation-model/&lt;base id without global.&gt;, and arn:aws:bedrock:::foundation-model/&lt;base id without global.&gt;. Show me a short summary of what you changed.
+4. FIX OLD REGION AND MODELS. Search the whole project for "ap-southeast-1" and other hard-coded regions, and for old model IDs. Change them to ap-southeast-5 in infra/template.yaml and .github/workflows/deploy.yml (also the Bedrock IAM ARNs, scoped to the exact models the app uses, never foundation-model/* or inference-profile/global.*). Use only these model IDs: global.anthropic.claude-haiku-4-5-20251001-v1:0 (recommended), global.anthropic.claude-haiku-5-5 (only if it works), global.anthropic.claude-sonnet-5-5, global.amazon.nova-2-lite-v1:0. For each model the IAM policy needs three ARNs: arn:aws:bedrock:ap-southeast-5:&lt;ACCOUNT_ID&gt;:inference-profile/&lt;id&gt;, arn:aws:bedrock:ap-southeast-5::foundation-model/&lt;base id without global.&gt;, and arn:aws:bedrock:::foundation-model/&lt;base id without global.&gt;. Show me a short summary of what you changed.
 5. CHECK THE MODELS. With aws bedrock-runtime converse in ap-southeast-5 (maxTokens 20, message "hi"), test these in order and show each result: global.anthropic.claude-haiku-4-5-20251001-v1:0, global.anthropic.claude-haiku-5-5, global.anthropic.claude-sonnet-5-5, global.amazon.nova-2-lite-v1:0. Use the FIRST one that answers as the app's default model: set it wherever the project defines its model ID (code, template environment variable, or config), so the app works today. Do not stop to ask me about this. If a model fails, quote the exact error and use this table: "Model use case details have not been submitted" = this account has not filled the Anthropic use-case form yet (tell me; I can fill it later in the Bedrock console, or you can submit it with aws bedrock put-use-case-for-model-access only after I give you the five answers: company name, website, intended users, industry, use case); "explicit deny" = the sandbox blocks that model, do not try to bypass it; "model identifier is invalid" = wrong model ID or not offered in Malaysia.
-6. BUILD AND DEPLOY. Run sam build --template infra/template.yaml, then sam deploy --stack-name &lt;stack from deploy.yml&gt; --resolve-s3 --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM --region ap-southeast-5 --profile sandbox --no-confirm-changeset --no-fail-on-empty-changeset. Do NOT use the GitHub secrets or --s3-bucket. IMPORTANT: Lambda Function URLs (FunctionUrlConfig) do not exist in ap-southeast-5. If the template uses them, replace them with an AWS::Serverless::HttpApi (CORS *) and an HttpApi event per function, keep the same URL placeholders, and tell me what you changed.
-7. WEBSITE. Read the stack outputs. Replace every __URL_*__ placeholder in frontend/index.html with the matching output URL (same logic as the workflow). If the file contains old real URLs or an old Account ID instead of placeholders, replace those too. Then upload with aws s3 sync frontend/ s3://&lt;FrontendBucketName&gt;/ --cache-control no-cache --profile sandbox --region ap-southeast-5.
-8. TEST. Call the backend URL with curl (POST, JSON body {"prompt":"Say hi in five words"}) and fetch the FrontendUrl with curl. Show the HTTP status and the first lines of each response.
-9. REPORT. Finish with a table: Account ID, region, stack status, FrontendUrl, backend URL result, default model, files you changed. List anything I must do myself (for example the Anthropic form or GitHub secrets).</code></pre>
+6. BUILD AND DEPLOY. Run sam build --template infra/template.yaml, then sam deploy --stack-name &lt;stack from deploy.yml&gt; --resolve-s3 --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM --region ap-southeast-5 --profile sandbox --no-confirm-changeset --no-fail-on-empty-changeset. Do NOT use GitHub secrets or --s3-bucket. sam deploy (not sam build) uploads the artifacts. IMPORTANT: Lambda Function URLs (FunctionUrlConfig) do not exist in ap-southeast-5. If the template uses them, replace them with an AWS::Serverless::Api (API Gateway REST API, NOT HttpApi, NOT open CORS *): CORS limited to the CloudFront/website origin, an Api event per function, a Cognito user pool authorizer or Lambda authorizer for real authentication (an API key in the browser is not authentication), a usage plan with throttling only for quota, and keep the same URL placeholders. Do not raise the Lambda Timeout above 25 seconds (API Gateway integration limit is 29 seconds). Tell me what you changed.
+7. WEBSITE. Read the stack outputs. Replace every __URL_*__ placeholder in frontend/index.html with the matching output URL (same logic as the workflow). If the file contains old real URLs or an old Account ID instead of placeholders, replace those too. Then upload with aws s3 sync frontend/ s3://&lt;FrontendBucketName&gt;/ --cache-control no-cache --profile sandbox --region ap-southeast-5. The bucket must stay private with Block Public Access ON, served through CloudFront with Origin Access Control (S3 REST endpoint, not the s3-website endpoint) and HTTP redirected to HTTPS; if the template does not define this, add it to the template (not by hand in the console). After each frontend upload run aws cloudfront create-invalidation --paths "/*".
+8. TEST. Call the backend URL with curl (POST, JSON body {"prompt":"Say hi in five words"}, with a valid auth token if the API requires one; an unauthenticated call should return 401/403) and fetch the FrontendUrl with curl. Show the HTTP status and the first lines of each response.
+9. REPORT. Finish with a table: Account ID, region, stack status, FrontendUrl, backend URL result, default model, files you changed. List anything I must do myself (for example the Anthropic form, an AWS Budget of $5-10, or WAF rate limiting).</code></pre>
   <div class="tip"><strong>What you will see.</strong> Kiro proposes a command, you read it and click Approve. Around the middle a browser tab opens for the sign-in: click <strong>Allow</strong>. If Kiro asks a question, answer in the chat and it continues. At the end you get a table with your website address. Then go on to <a href="#step4">Step 4</a> and <a href="#step6">Step 6</a>.</div>
-  <div class="warning"><strong>Keep the agent on a short leash.</strong> Kiro acts with <em>your</em> sandbox permissions. Read every command before you approve it, never paste access keys or tokens into the chat, and do not let it create access keys or change IAM outside your template. Kiro usage also uses your Kiro credits.</div>
+  <div class="warning"><strong>Keep the agent on a short leash.</strong> Kiro acts with <em>your</em> sandbox permissions. Read every command before you approve it, never paste access keys or tokens into the chat, and do not let it create access keys or change IAM outside your template. Do not paste API keys or Bedrock bearer keys into the chat, and keep the GitHub repository <strong>private</strong>. Kiro usage also uses your Kiro credits.</div>
 
   <p>When something fails, or you want to understand a result, just ask Kiro:</p>
   <div class="screenshot">"The deployment failed. Look at the CloudFormation stack events and the Lambda logs, tell me the root cause, and propose a fix before changing anything."</div>
@@ -306,15 +307,29 @@ Then run: aws sso login --profile sandbox . A browser opens: tell me to click Al
 
   <div class="tip"><strong>Moving an older app to Malaysia.</strong> If your <code>deploy.yml</code> or <code>template.yaml</code> still names the Singapore region, change every occurrence to <code>ap-southeast-5</code> before you deploy. Kiro does this search for you in the prompt above. To do it yourself (from your project folder):
 <pre><code>grep -rn "ap-southeast-1" --include=*.yml --include=*.yaml --include=*.py --include=*.html .</code></pre>
-  Typical places are <code>--region</code> in the <code>sam deploy</code> step, <code>aws-region:</code> in the credentials step, and Bedrock ARNs in <code>template.yaml</code>. Singapore still works for the old app, but your models and guide steps are written for Malaysia.</div>
-  <div class="warning"><strong>Lambda Function URLs do not exist in Malaysia.</strong> If your <code>template.yaml</code> contains <code>FunctionUrlConfig</code> (older apps), <code>sam deploy</code> fails there. Replace it with an API Gateway HTTP API. Add one resource and change each function:
-<pre><code>  AppHttpApi:
-    Type: AWS::Serverless::HttpApi
+  Typical places are <code>--region</code> in the <code>sam deploy</code> step, <code>aws-region:</code> in the credentials step, and Bedrock ARNs in <code>template.yaml</code>. Singapore still works for the old app, but your models and guide steps are written for Malaysia. Keep one region for the whole stack. Only the Kiro / IAM Identity Center sign-in uses <code>ap-southeast-1</code>.</div>
+  <div class="warning"><strong>Lambda Function URLs do not exist in Malaysia.</strong> If your <code>template.yaml</code> contains <code>FunctionUrlConfig</code> (older apps), <code>sam deploy</code> fails there. Replace it with an API Gateway <strong>REST API</strong> (<code>AWS::Serverless::Api</code>). Do not use an open HTTP API with CORS <code>*</code>: anyone could then call Bedrock at your cost, and WAF cannot be attached to an HTTP API. Add one resource and change each function:
+<pre><code>  AppApi:
+    Type: AWS::Serverless::Api
     Properties:
-      CorsConfiguration:
-        AllowOrigins: ['*']
-        AllowHeaders: ['*']
-        AllowMethods: [POST, OPTIONS]
+      StageName: Prod
+      Cors:
+        AllowOrigin: "'https://YOUR-CLOUDFRONT-DOMAIN'"   # your site only, not '*'
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowMethods: "'POST,OPTIONS'"
+      Auth:
+        DefaultAuthorizer: UserPoolAuth                   # real authentication
+        Authorizers:
+          UserPoolAuth:
+            UserPoolArn: !GetAtt UserPool.Arn             # Cognito user pool defined in this template
+        UsagePlan:                                        # quota only, NOT authentication
+          CreateUsagePlan: PER_API
+          Throttle:
+            RateLimit: 5
+            BurstLimit: 10
+          Quota:
+            Limit: 1000
+            Period: DAY
 
   MyFunction:
     Type: AWS::Serverless::Function
@@ -323,49 +338,45 @@ Then run: aws sso login --profile sandbox . A browser opens: tell me to click Al
       Timeout: 25
       Events:
         Http:
-          Type: HttpApi
+          Type: Api
           Properties:
-            ApiId: !Ref AppHttpApi
+            RestApiId: !Ref AppApi
             Path: /my-widget
             Method: POST
 
 Outputs:
   MyApiUrl:
-    Value: !Sub https://${AppHttpApi}.execute-api.${AWS::Region}.amazonaws.com/my-widget</code></pre>
-  The answer now arrives all at once (no word-by-word streaming) and a request may take at most 30 seconds. The prompt above already tells Kiro to do this for you. You can also ask it: "Replace FunctionUrlConfig with an HTTP API as in the guide."</div>
+    Value: !Sub https://${AppApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/my-widget</code></pre>
+  The answer now arrives all at once (no word-by-word streaming). API Gateway REST integrations time out after 29 seconds by default, so keep the Lambda timeout below that. The prompt above already tells Kiro to do this. You can also ask it: "Replace FunctionUrlConfig with a REST API and a Cognito authorizer as in the guide."
+  <ul>
+    <li><strong>An API key in browser JavaScript is not authentication and not cost control.</strong> Anyone can read it from the page. Use it only with the usage plan for quota. Real access control is the Cognito user pool, a Lambda authorizer or IAM.</li>
+    <li>Put <strong>AWS WAF</strong> with a rate-based rule on the REST API stage (or on CloudFront). WAF costs about $5/month per web ACL, plus $1/month per rule and a per-request fee.</li>
+    <li>Create an <strong>AWS Budget of $5–10</strong> with an email alert before you share the URL. Bedrock is pay-per-use.</li>
+  </ul></div>
 
 
 
   <h3 id="github-actions">Optional — Automatic Deploys With GitHub Actions</h3>
   <p>Only if you want every commit to redeploy by itself. Kiro already put your app online in Step 3, so you can skip this.</p>
-  <p><strong>B1. Create the deploy user, keys and bucket.</strong> Click the <strong>CloudShell icon</strong> (<code>&gt;_</code>) in the top bar of the AWS console, wait for the prompt, and run:</p>
-<pre><code>REGION=ap-southeast-5
-ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+  <div class="warning"><strong>Sandbox accounts usually cannot create IAM roles or OIDC providers.</strong> If that is your case, skip this option and redeploy with <code>sam deploy</code> from Kiro or CloudShell using your SSO sign-in (Step 3). Do not create an IAM user with long-lived access keys, and do not attach <code>IAMFullAccess</code> or other <code>*FullAccess</code> policies. In a normal AWS account, use the OIDC setup below.</div>
+  <p><strong>B1. Create a least-privilege deploy role (GitHub OIDC).</strong> Ask Kiro (or your coach) to add these to a separate one-time setup template, not to the app template:</p>
+  <ul>
+    <li>An IAM OIDC identity provider for <code>token.actions.githubusercontent.com</code> (audience <code>sts.amazonaws.com</code>).</li>
+    <li>A role whose trust policy allows only your repository and branch, for example <code>token.actions.githubusercontent.com:sub = repo:YOUR-ORG/YOUR-REPO:ref:refs/heads/main</code>.</li>
+    <li>A permissions policy limited to what the stack needs: CloudFormation actions on <code>arn:aws:cloudformation:ap-southeast-5:ACCOUNT:stack/YOUR-STACK/*</code>, S3 on the SAM artifact bucket and the frontend bucket, Lambda, API Gateway, DynamoDB, CloudFront and Cognito actions on this app's resources, and <code>iam:PassRole</code> / role create actions only for the function role names of this stack (use a permissions boundary). No <code>iam:*</code> and no <code>*FullAccess</code> managed policies.</li>
+  </ul>
+  <p><strong>B2. Use the role in the workflow.</strong> No access keys, only the role ARN:</p>
+<pre><code>permissions:
+  id-token: write
+  contents: read
 
-aws iam create-user --user-name github-deployer
-for P in AWSCloudFormationFullAccess AWSLambda_FullAccess IAMFullAccess \
-         AmazonAPIGatewayAdministrator AmazonS3FullAccess AmazonBedrockFullAccess; do
-  aws iam attach-user-policy --user-name github-deployer \
-    --policy-arn arn:aws:iam::aws:policy/$P
-done
-
-aws iam create-access-key --user-name github-deployer \
-  --query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text
-
-aws s3 mb s3://sam-deploy-$ACCOUNT-$REGION --region $REGION</code></pre>
-  <div class="warning">The access key line prints the <strong>Secret Access Key only once</strong>. Copy both values now. Never paste them into chat, email or your code. They go only into GitHub secrets. If IAM user creation is blocked in your account, skip this option: the Kiro deployment in Step 3 does not need IAM users.</div>
-
-  <p><strong>B2. Update your GitHub secrets.</strong> First see which secrets your workflow uses (search <code>secrets.</code> in <code>deploy.yml</code> on GitHub):</p>
-<pre><code>grep -o 'secrets\.[A-Z_]*' .github/workflows/deploy.yml | sort -u</code></pre>
-  <p>In your repository open <strong>Settings → Secrets and variables → Actions</strong>. The old secrets already exist, so click the <strong>pencil icon → Update</strong> on each one (do not create duplicates):</p>
-  <table>
-    <tr><th>Secret</th><th>New value</th></tr>
-    <tr><td><code>AWS_ACCESS_KEY_ID</code></td><td>The new Access Key ID from B1</td></tr>
-    <tr><td><code>AWS_SECRET_ACCESS_KEY</code></td><td>The new Secret Access Key from B1</td></tr>
-    <tr><td><code>SAM_DEPLOY_BUCKET</code></td><td><code>sam-deploy-YOUR-ACCOUNT-ID-ap-southeast-5</code> (the bucket you just created)</td></tr>
-    <tr><td><code>AWS_REGION</code> <em>(only if your workflow uses it)</em></td><td>Your region, for example <code>ap-southeast-5</code></td></tr>
-    <tr><td><code>API_KEY_VALUE</code> <em>(only if your workflow uses it)</em></td><td><strong>Keep the same value</strong>, so your frontend key stays correct</td></tr>
-  </table>
+steps:
+  - uses: actions/checkout@v4
+  - uses: aws-actions/configure-aws-credentials@v4
+    with:
+      role-to-assume: arn:aws:iam::YOUR-ACCOUNT-ID:role/github-deploy-role
+      aws-region: ap-southeast-5</code></pre>
+  <p>In GitHub open <strong>Settings → Secrets and variables → Actions → Variables</strong> and update the role ARN and, if used, <code>SAM_DEPLOY_BUCKET</code> (<code>sam-deploy-YOUR-ACCOUNT-ID-ap-southeast-5</code>). Remove any old <code>AWS_ACCESS_KEY_ID</code> and <code>AWS_SECRET_ACCESS_KEY</code> secrets. Do not store the API key or Bedrock keys in the repository.</p>
   <p><strong>B3. Run the workflow.</strong> GitHub → <strong>Actions</strong> → your workflow → <strong>Run workflow</strong>. Wait 3–5 minutes for every step to turn green, then open the <strong>Print URLs</strong> step and copy the <strong>API URL</strong> and <strong>Frontend URL</strong>.</p>
 
 
@@ -395,21 +406,22 @@ grep -n "sed -i" .github/workflows/deploy.yml</code></pre>
   <h3 id="step5">Step 5 — Restore Data and Extras (If You Use Them)</h3>
   <table>
     <tr><th>If your app used…</th><th>Do this</th></tr>
-    <tr><td>DynamoDB (chat history, saved results)</td><td>The table is created empty by your template. Data from the old account is gone. Re-seed it if you need sample data.</td></tr>
-    <tr><td>HTTPS with CloudFront (main tutorial Step 9)</td><td>Repeat Step 9. You get a <strong>new</strong> CloudFront domain, and any custom domain must be pointed at it again.</td></tr>
-    <tr><td>WAF, alarms, custom domain</td><td>Create them again. They do not carry over.</td></tr>
+    <tr><td>DynamoDB (chat history, saved results)</td><td>The table is created empty by your template. Data from the old account is gone. Re-seed it if you need sample data. If you use a TTL attribute, enable TTL on the table in the template; items are deleted within about 48 hours, not exactly on time, so filter expired items in your code.</td></tr>
+    <tr><td>HTTPS with CloudFront (main tutorial Step 9)</td><td>HTTPS is required, not optional. Define the private S3 bucket (Block Public Access ON), the CloudFront distribution with Origin Access Control on the S3 REST endpoint (not the s3-website endpoint) and HTTP→HTTPS redirect in <code>template.yaml</code> (infrastructure as code), so a redeploy recreates them. You get a <strong>new</strong> CloudFront domain, any custom domain must be pointed at it again, and update the API CORS origin. After each frontend upload, run a CloudFront invalidation (<code>aws cloudfront create-invalidation --distribution-id ID --paths "/*"</code>).</td></tr>
+    <tr><td>WAF, alarms, AWS Budget, custom domain</td><td>Create them again (put them in the template where possible). They do not carry over. A $5–10 AWS Budget is required.</td></tr>
   </table>
   <div class="tip">Your team shares one budget per lease, and the account is frozen automatically when spending reaches the limit (for example $18 of $20). Delete anything you do not need, such as idle databases. Your lease card in the Innovation Sandbox web app shows the budget and the days left.</div>
 
   <!-- STEP 6 -->
   <h3 id="step6">Step 6 — Check That Everything Works</h3>
   <ul class="checklist">
-    <li>Bedrock Playground answers with the model you chose</li>
+    <li>Bedrock Playground answers with the model you chose (Last verified: 2026-12)</li>
     <li>CloudFormation shows your stack as <strong>CREATE_COMPLETE</strong></li>
     <li>Your new website address (<code>FrontendUrl</code>) opens in a browser</li>
     <li><strong>Run All</strong> returns AI answers (5–10 seconds)</li>
     <li>CloudWatch → Log groups → <code>/aws/lambda/your-function</code> shows no errors</li>
-    <li>(Optional GitHub Actions) The GitHub secrets were updated and the workflow is green</li>
+    <li>(Optional GitHub Actions) The OIDC role ARN was updated and the workflow is green</li>
+    <li>A request without a sign-in token is refused (401/403), and an AWS Budget of $5–10 exists</li>
     <li>You shared the <strong>new</strong> URL with your coach or audience</li>
   </ul>
 
@@ -420,27 +432,27 @@ grep -n "sed -i" .github/workflows/deploy.yml</code></pre>
     <tr><td><em>The provided model identifier is invalid</em></td><td>The model is not offered in this region (for example Claude 3 Haiku or Llama 3 in Malaysia)</td><td>Use a model ID from the table in Step 2</td></tr>
     <tr><td><em>on-demand throughput isn’t supported</em></td><td>Plain model ID used</td><td>Use the <code>global.</code> ID from Step 2</td></tr>
     <tr><td>Lambda <em>AccessDenied … bedrock:InvokeModel</em> (no mention of a service control policy)</td><td>Function role lacks Bedrock permission</td><td>Add the policy block from Step 2 to <code>template.yaml</code></td></tr>
-    <tr><td><em>The security token included in the request is invalid</em> / <em>Credentials could not be loaded</em></td><td>GitHub still holds keys from the old account</td><td>Update the two AWS key secrets (Path B, B2). No spaces in the values.</td></tr>
+    <tr><td><em>The security token included in the request is invalid</em> / <em>Credentials could not be loaded</em></td><td>GitHub still holds keys from the old account</td><td>Remove the old key secrets and switch the workflow to the OIDC role (Optional GitHub Actions, B2)</td></tr>
     <tr><td><em>NoSuchBucket</em> / <em>Bucket does not exist</em></td><td><code>SAM_DEPLOY_BUCKET</code> still names the old (deleted) bucket</td><td>Update the secret, or use <code>--resolve-s3</code> (what the Kiro prompt does)</td></tr>
     <tr><td><em>BucketAlreadyExists</em></td><td>S3 names are unique worldwide</td><td>Add your Account ID to the bucket name</td></tr>
     <tr><td><em>Stack … is in ROLLBACK_COMPLETE state and can not be updated</em></td><td>A first deploy failed half-way</td><td>CloudFormation → select the stack → <strong>Delete</strong>, wait, then deploy again</td></tr>
     <tr><td>Website opens, but requests fail or time out</td><td>The frontend still calls an old backend address</td><td>Do Step 4</td></tr>
     <tr><td>The page shows or calls something like <code>__URL_MY_FUNCTION__</code></td><td>The URL-injection lines did not run</td><td>Ask Kiro: "Inject the stack output URLs into frontend/index.html and upload it again." With GitHub Actions: re-run the workflow.</td></tr>
-    <tr><td><em>403 Forbidden</em> from your API (only if your app uses an API key)</td><td>The key in the frontend does not match <code>API_KEY_VALUE</code></td><td>Compare both values exactly (no spaces)</td></tr>
+    <tr><td><em>403 Forbidden</em> from your API (only if your app uses an API key)</td><td>The API key or the sign-in token is missing or wrong (key: 20–128 letters and digits; token: expired or not sent)</td><td>Compare the key values exactly (no spaces), or sign in again to get a new token</td></tr>
     <tr><td><em>explicit deny in a service control policy</em> … <code>p-1lb4bh9n</code> (on every region and every service)</td><td>You are signed in to an OLD sandbox account that was returned to the pool, not to your current lease</td><td>Open the Innovation Sandbox web app → your <strong>Active</strong> lease → copy the Account ID. Tell Kiro: "My Account ID is 123456789012. Fix the sandbox profile so it points to this account and sign in again."</td></tr>
     <tr><td><em>anthropic.claude-haiku-5-5 (or sonnet-5-5) is not available for this account</em></td><td>AWS enables the newest Claude models account by account. Nothing is wrong with your app</td><td>Use Claude Haiku 4.5 (or Nova 2 Lite). Ask your coach to request access from AWS if you really need the newer model</td></tr>
-    <tr><td><em>Model use case details have not been submitted for this account</em></td><td>A new account has not filled the one-time Anthropic form. Haiku 4.5 is blocked until the form is filled in the Malaysia region (it may work for a few minutes after the account is created, then stop). Amazon Nova 2 Lite keeps working</td><td>Use Nova 2 Lite for now, or open Bedrock in the console, choose a Claude model, click <em>Submit use case details</em> and complete the form (ask your coach for the company details), then wait up to 15 minutes</td></tr>
+    <tr><td><em>Model use case details have not been submitted for this account</em></td><td>A new account has not filled the one-time Anthropic use case form. Claude models are blocked until it is approved. Amazon Nova 2 Lite keeps working</td><td>Use Nova 2 Lite for now, or open Bedrock in the console → <strong>Model catalog</strong>, choose a Claude model, click <em>Submit use case details</em> and complete the form (ask your coach for the company details), then wait up to 15 minutes</td></tr>
     <tr><td>Kiro: <em>0 of 1 MCP servers initialized</em></td><td>Kiro cannot find <code>uvx</code></td><td>Install <code>uv</code>, then use the full path from <code>which uvx</code> / <code>where uvx</code> in <code>mcp.json</code></td></tr>
     <tr><td><em>The SSO session associated with this profile has expired</em> / <em>Unable to locate credentials</em></td><td>Your terminal sign-in ended, or the profile was never created</td><td>Tell Kiro: "Run aws sso login --profile sandbox and continue" (if the profile is missing, ask Kiro to set up the sandbox sign-in from Step 3 again)</td></tr>
     <tr><td><code>aws sts get-caller-identity</code> shows an old or unexpected account</td><td>The profile points to your previous account</td><td>Re-run <code>aws configure sso</code> and pick the new account, using the profile name <code>sandbox</code></td></tr>
     <tr><td>Console asks you to sign in again</td><td>The 1-hour console session ended</td><td>Reopen from <code>eliteacademy.awsapps.com/start</code></td></tr>
     <tr><td>Innovation Sandbox app says <em>Session expired</em></td><td>Login timed out (or an old tab)</td><td>Click <strong>Login Again</strong>, or use the sign-in portal</td></tr>
-    <tr><td>Everything stops, the account looks frozen</td><td>The team budget limit was reached</td><td>Tell your coach. Delete what you do not need.</td></tr>
+    <tr><td>Everything stops, the account looks frozen</td><td>The lease is <strong>Frozen</strong> (budget or time limit reached)</td><td>Tell your coach. Delete what you do not need. After a lease is <strong>Expired</strong>, resources are gone and you redeploy in a new account</td></tr>
   </table>
 
   <h3>Make the Next Expiry Painless</h3>
   <ul>
-    <li><strong>Keep everything in GitHub.</strong> Templates, code and workflow files only. Never keep the only copy of something inside AWS.</li>
+    <li><strong>Keep everything in a private GitHub repository.</strong> Templates, code and workflow files only, never API keys or Bedrock keys. Never keep the only copy of something inside AWS.</li>
     <li><strong>Note your expiry date.</strong> The Innovation Sandbox web app shows the days left. Set a reminder for 3 days before.</li>
     <li><strong>Back up data you care about.</strong> Before expiry, for example: <code>aws dynamodb scan --table-name YOUR-TABLE &gt; backup.json</code>, then keep the file in your repository (never keep the only copy inside AWS).</li>
     <li><strong>Write a small <code>REDEPLOY.md</code> in your repository</strong> with your stack name, region and the exact deploy commands Kiro used (ask Kiro: "Write REDEPLOY.md with the commands you ran").</li>

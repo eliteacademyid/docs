@@ -70,13 +70,13 @@
 <div id="page-home" class="page active">
   <div class="hero">
     <h1>Run <span>PartyRock</span> Locally</h1>
-    <p>No install. No backend. Just an HTML file calling Bedrock with an API key.</p>
+    <p>No install. No backend. Just an HTML file calling Bedrock with a temporary API key. For learning and local experiments only.</p>
     <a href="#" class="btn btn-primary" onclick="showPage('step1')">Start →</a>
   </div>
   <div style="max-width:520px;margin:28px auto 0">
     <h3 style="margin-top:0">How It Works</h3>
     <pre><code>index.html (your computer)
-    │  fetch() + Bearer API key
+    │  fetch() + Bearer API key (stays on your computer)
     ▼
 Amazon Bedrock Converse API (Claude Haiku 4.5)
     │
@@ -85,19 +85,21 @@ AI Response → displayed in browser</code></pre>
 
     <h3>Prerequisites</h3>
     <ul>
-      <li>Your <strong>Bedrock API Key</strong> (Bearer token from your instructor/admin)</li>
+      <li>A <strong>Bedrock API key</strong> (Bearer token from your instructor/admin). Prefer a <strong>short-lived</strong> key; long-term keys are for exploration only.</li>
       <li>A web browser (Chrome or Firefox)</li>
     </ul>
 
     <h3>Steps</h3>
     <table>
       <tr><th>#</th><th>Step</th><th>Time</th></tr>
-      <tr><td>✨</td><td><a href="#" onclick="showPage('planner')" style="color:#c8f135">App Planner — generate your Kiro prompt</a></td><td>5 min</td></tr>
-      <tr><td>1</td><td>Generate index.html with Kiro</td><td>10 min</td></tr>
+      <tr><td>✨</td><td><a href="#" onclick="showPage('planner')" style="color:#c8f135">App Planner — generate your Kiro prompt</a></td><td>3 min</td></tr>
+      <tr><td>1</td><td>Generate index.html with Kiro</td><td>5 min</td></tr>
       <tr><td>2</td><td>Open in browser</td><td>1 min</td></tr>
     </table>
 
     <div class="tip">💡 No Python, no Node, no terminal commands. Just a browser and a text editor. The API key connects directly to Bedrock.</div>
+    <div class="tip" style="border-left-color:#f5a623;background:#2a1a08">⚠ <strong>Your key lives in the HTML file.</strong> Anyone who gets the file, or opens DevTools on the page, can read it and spend your Bedrock budget. Never email, upload, commit or host that file, and never paste the key into Kiro chat. Use a short-lived key, set an AWS Budget, and revoke the key when you finish. For an app other people use, follow the main (deployed) tutorial instead.</div>
+    <p style="font-size:12px;color:#888">Last verified: 2026-12 (model ID, region, Bedrock API keys).</p>
 
     <div style="background:#1a2208;border:1px solid #4a6a10;border-radius:10px;padding:16px;margin-top:16px;cursor:pointer" onclick="showPage('planner')">
       <div style="display:flex;align-items:center;gap:12px">
@@ -126,7 +128,7 @@ AI Response → displayed in browser</code></pre>
 
   <h3>API Endpoint</h3>
   <div style="display:grid;gap:12px;margin-bottom:20px">
-    <div><label style="font-size:12px;color:#c8f135;display:block;margin-bottom:4px">Bedrock API Key (Bearer token)</label><input type="text" id="pApiKey" placeholder="e.g. ABSKQmVkcm9ja0FQSUtleS0..." style="width:100%;background:#111;border:1px solid #333;border-radius:6px;color:#e0e0e0;padding:8px 10px;font-size:13px;font-family:monospace" oninput="buildPrompt()"></div>
+    <div class="tip" style="margin:0">🔒 Do not enter your API key on this page or in the Kiro prompt. The generated file contains a placeholder; paste your key into the file yourself in a text editor (Step 1).</div>
     <div class="tip" style="margin:0">Endpoint: <code>https://bedrock-runtime.ap-southeast-5.amazonaws.com/model/global.anthropic.claude-haiku-4-5-20251001-v1:0/converse</code><br>Model: Claude Haiku 4.5 only</div>
   </div>
 
@@ -135,7 +137,7 @@ AI Response → displayed in browser</code></pre>
   <button onclick="addPlannerWidget()" style="width:100%;background:#1a2208;border:1px dashed #4a6a10;color:#c8f135;border-radius:6px;padding:10px;font-size:13px;cursor:pointer;margin-bottom:20px">+ Add Widget</button>
 
   <h3>Extra Notes (optional)</h3>
-  <textarea id="pNotes" rows="2" placeholder="e.g. Dark theme, add reset button, show streaming text word-by-word" style="width:100%;background:#111;border:1px solid #333;border-radius:6px;color:#e0e0e0;padding:8px 10px;font-size:13px;resize:vertical" oninput="buildPrompt()"></textarea>
+  <textarea id="pNotes" rows="2" placeholder="e.g. Dark theme, add reset button" style="width:100%;background:#111;border:1px solid #333;border-radius:6px;color:#e0e0e0;padding:8px 10px;font-size:13px;resize:vertical" oninput="buildPrompt()"></textarea>
 
   <h3 style="margin-top:28px">Generated Kiro Prompt</h3>
   <div style="position:relative">
@@ -156,13 +158,13 @@ AI Response → displayed in browser</code></pre>
 <!-- STEP 1: GENERATE -->
 <div id="page-step1" class="page">
   <h2>Step 1 — Generate index.html</h2>
-  <p>Your app calls Bedrock directly using an API key. No Lambda or API Gateway needed.</p>
+  <p>Your app calls Bedrock directly using an API key. No Lambda or API Gateway needed. The Converse API used here returns the whole answer at once (no streaming).</p>
 
   <h3>Your API Details</h3>
   <table>
     <tr><th>Setting</th><th>Value</th></tr>
     <tr><td>Endpoint</td><td><code>https://bedrock-runtime.ap-southeast-5.amazonaws.com/model/global.anthropic.claude-haiku-4-5-20251001-v1:0/converse</code></td></tr>
-    <tr><td>Auth Header</td><td><code>Authorization: Bearer YOUR_API_KEY</code></td></tr>
+    <tr><td>Auth Header</td><td><code>Authorization: Bearer YOUR_API_KEY</code> (you add the key to the file yourself)</td></tr>
     <tr><td>Model</td><td><code>global.anthropic.claude-haiku-4-5-20251001-v1:0</code> (Claude Haiku 4.5 only)</td></tr>
   </table>
 
@@ -174,7 +176,7 @@ DESCRIPTION: [What it does]
 
 API:
 - Endpoint: https://bedrock-runtime.ap-southeast-5.amazonaws.com/model/global.anthropic.claude-haiku-4-5-20251001-v1:0/converse
-- Auth: Authorization: Bearer [YOUR_API_KEY]
+- Auth: Authorization: Bearer (value of the API_KEY constant)
 - Content-Type: application/json
 - Body format (Bedrock Converse API):
   {
@@ -195,21 +197,21 @@ REQUIREMENTS:
 5. "Run All" button fires all AI calls simultaneously
 6. Loading spinners per output, error messages if call fails
 7. Mobile-responsive, dark theme
-8. Markdown rendering via marked.js CDN
+8. Markdown rendering via marked.js CDN, ALWAYS sanitized: DOMPurify.sanitize(marked.parse(text)) before setting innerHTML (DOMPurify from CDN). Never insert raw model output as HTML. Use textContent for error messages.
 9. Copy button on each output, Reset button
 10. Works by double-clicking the file (file:// protocol)
 
 IMPORTANT:
-- Only model available: global.anthropic.claude-haiku-4-5-20251001-v1:0
-- Use the Converse API format (not InvokeModel)
-- API key goes in Authorization: Bearer header
+- Only model: global.anthropic.claude-haiku-4-5-20251001-v1:0
+- Use Converse API format (not InvokeModel). Responses are not streamed; read output.message.content[0].text and log stopReason if the text is empty.
+- Put the key in one constant at the top of the script: const API_KEY = "PASTE_YOUR_KEY_HERE"; and use it in the Authorization: Bearer header. Do not ask me for the key and do not log it.
 
 NO server-side code. Everything runs in the browser.</code></pre>
 
   <p><strong>Drag your PartyRock screenshots</strong> into the same Kiro message → send.</p>
 
   <h3>Save</h3>
-  <p>Save the generated <code>index.html</code> anywhere on your computer. That's the only file you need.</p>
+  <p>Save the generated <code>index.html</code> on your computer, open it in a text editor and replace <code>PASTE_YOUR_KEY_HERE</code> with your key. Keep the file private: no Git repo, shared folder or email.</p>
 
   <div class="nav-btns">
     <a href="#" class="btn btn-outline" onclick="showPage('home')">← Overview</a>
@@ -225,8 +227,8 @@ NO server-side code. Everything runs in the browser.</code></pre>
 
   <p>Fill in the inputs → click <strong>Run All</strong> → AI responds.</p>
 
-  <h3>If Streaming Doesn't Work on file://</h3>
-  <p>Some browsers block streaming fetch on <code>file://</code> protocol. Quick fix — use any tiny server:</p>
+  <h3>If It Doesn't Work on file://</h3>
+  <p>Some browsers block requests from <code>file://</code> pages (CORS). Quick fix — serve the folder from your own computer with any tiny server:</p>
   <pre><code># Pick one (all do the same thing):
 npx serve .                      # if you have Node
 python3 -m http.server 5000      # if you have Python
@@ -240,21 +242,15 @@ php -S localhost:5000             # if you have PHP</code></pre>
     <tr><td>401 Unauthorized</td><td>Wrong API key — check the Bearer token in index.html</td></tr>
     <tr><td>403 / AccessDenied</td><td>API key doesn't have permission for this model</td></tr>
     <tr><td>Model not found</td><td>Only <code>global.anthropic.claude-haiku-4-5-20251001-v1:0</code> is available</td></tr>
-    <tr><td>Empty response</td><td>Open DevTools (F12) → Network tab → click the failed request → read error</td></tr>
+    <tr><td>Empty response</td><td>Open DevTools (F12) → Network tab → click the request → read the response. Check <code>stopReason</code>: <code>max_tokens</code> means raise <code>maxTokens</code>; <code>content_filtered</code> means rephrase.</td></tr>
   </table>
 
   <h3>Making Changes</h3>
   <p>Open <code>index.html</code> in any text editor → edit → save → refresh browser.</p>
-  <p>Or share the file with Kiro and ask: <em>"Change the background to dark blue"</em> / <em>"Add a reset button"</em></p>
+  <p>Or open the file in Kiro (remove your key first; never put it in the chat) and ask: <em>"Change the background to dark blue"</em> / <em>"Add a reset button"</em></p>
 
   <h3>Sharing</h3>
-  <table>
-    <tr><th>Method</th><th>How</th></tr>
-    <tr><td>Send the file</td><td>Email or message the index.html to someone — they open it and it works</td></tr>
-    <tr><td>Same WiFi</td><td><code>npx serve .</code> → share your IP:port</td></tr>
-    <tr><td>Temporary public</td><td><code>ngrok http 5000</code></td></tr>
-    <tr><td>Permanent</td><td>Upload to S3 (already done if you followed the main tutorial)</td></tr>
-  </table>
+  <div class="tip">Don't share this file or expose it on your network or the internet (email, Wi-Fi, ngrok, S3): it contains your API key. To let others use your app, deploy it with the <a href="/tutorials/partyrock-to-aws/tutorial.html">main tutorial</a>, where the key stays on the server side. When you are done, delete the file and revoke the key.</div>
 
   <div style="background:#1a2208;border:1px solid #4a6a10;border-radius:12px;padding:20px;text-align:center;margin-top:28px;">
     <div style="font-size:32px;margin-bottom:6px">🎉</div>
@@ -305,7 +301,6 @@ function addPlannerWidget() {
 function buildPrompt() {
   const name = document.getElementById('pAppName').value.trim() || '[Your App Name]';
   const desc = document.getElementById('pAppDesc').value.trim() || '[What it does]';
-  const apiKey = document.getElementById('pApiKey').value.trim() || '[YOUR_API_KEY]';
   const notes = document.getElementById('pNotes').value.trim();
 
   const widgets = [];
@@ -323,7 +318,7 @@ DESCRIPTION: ${desc}
 
 API:
 - Endpoint: https://bedrock-runtime.ap-southeast-5.amazonaws.com/model/global.anthropic.claude-haiku-4-5-20251001-v1:0/converse
-- Auth: Authorization: Bearer ${apiKey}
+- Auth: Authorization: Bearer <value of the API_KEY constant>
 - Content-Type: application/json
 - Body format (Bedrock Converse API):
   {
@@ -343,14 +338,14 @@ REQUIREMENTS:
 5. "Run All" button fires all AI calls simultaneously
 6. Loading spinners per output, error messages if call fails
 7. Mobile-responsive, dark theme
-8. Markdown rendering via marked.js CDN
+8. Markdown rendering via marked.js CDN, ALWAYS sanitized: DOMPurify.sanitize(marked.parse(text)) before setting innerHTML (DOMPurify from CDN). Never insert raw model output as HTML. Use textContent for error messages.
 9. Copy button on each AI output, Reset button to clear all
 10. Works by double-clicking the file (file:// protocol)
 
 IMPORTANT:
 - Only model: global.anthropic.claude-haiku-4-5-20251001-v1:0
-- Use Converse API format (not InvokeModel)
-- API key in Authorization: Bearer header
+- Use Converse API format (not InvokeModel). Responses are not streamed; read output.message.content[0].text and log stopReason if the text is empty.
+- Put the key in one constant at the top of the script: const API_KEY = "PASTE_YOUR_KEY_HERE"; and use it in the Authorization: Bearer header. Do not ask me for the key and do not log it.
 - NO server-side code — everything in the browser
 ${notes ? '\nEXTRA NOTES:\n' + notes : ''}
 [Drag your PartyRock widget screenshots into this Kiro message]`;

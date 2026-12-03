@@ -4,13 +4,13 @@ Double-click `index.html` to open it in your browser. Done.
 
 ---
 
-## If Streaming Doesn't Work on file://
+## If It Doesn't Work on file://
 
-Some browsers block streaming on `file://` protocol. Use any tiny server:
+Some browsers restrict `fetch()` and CORS on the `file://` protocol (the endpoint returns a normal JSON response, not a stream). Use any tiny local server, bound to localhost:
 
 ```bash
 npx serve .                      # Node
-python3 -m http.server 5000      # Python
+python3 -m http.server 5000 --bind 127.0.0.1   # Python
 php -S localhost:5000             # PHP
 ```
 
@@ -22,8 +22,8 @@ Then open `http://localhost:5000`
 
 | Problem | Fix |
 |---|---|
-| CORS error | Lambda Function URLs need CORS headers. Ask Kiro: "Add CORS headers to my Lambda" |
-| 403 Forbidden | Wrong API key — check the constant in index.html |
+| CORS error | API Gateway must answer the OPTIONS preflight and allow your origin (for example `http://localhost:5000`). Ask Kiro: "Add CORS to my REST API for http://localhost:5000" |
+| 401/403 Forbidden | Missing or expired sign-in token, or the usage plan quota was hit. Sign in again |
 | Network error | Check API URL is correct, backend is deployed |
 | Empty response | Open DevTools (F12) → Network tab → read the error |
 
@@ -41,7 +41,7 @@ Or ask Kiro: *"Change the theme"* / *"Add a reset button"* / *"Make fonts larger
 
 | Method | How |
 |---|---|
-| Send the file | Email index.html — recipient opens it and it works |
+| Send the file | Send the file only if it contains no key or token; recipients must sign in themselves |
 | Same WiFi | `npx serve .` → share your IP:port |
-| Temporary public | `ngrok http 5000` |
-| Permanent | Upload to S3 (already done in main tutorial) |
+| Temporary public | `ngrok http 5000` (anyone with the link can reach your page; keep real authentication on the API) |
+| Permanent | The CloudFront URL from the main tutorial |

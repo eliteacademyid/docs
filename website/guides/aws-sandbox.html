@@ -71,7 +71,7 @@
   <div class="inner">
     <a href="/" class="logo">📚 Elite Academy Docs</a>
     <div class="links">
-      <a href="/tutorials/partyrock-to-aws/tutorial.html">Tutorials</a>
+      <a href="/tutorials/index.html">Tutorials</a>
       <a href="/guides/index.html" class="active">Guides</a>
     </div>
   </div>
@@ -84,7 +84,7 @@
 
   <!-- What is ISB -->
   <h2>What is the AWS Sandbox?</h2>
-  <p>The Elite Academy AWS Sandbox is powered by <strong>Innovation Sandbox on AWS (ISB)</strong> — an AWS Solution that provides managed, temporary AWS accounts. You get a real AWS account with budget limits and a time-based lease. When your lease expires, the account is automatically cleaned up.</p>
+  <p>The Elite Academy AWS Sandbox is powered by <strong>Innovation Sandbox on AWS (ISB)</strong> — an AWS Solution that provides managed, temporary AWS accounts. You get a real AWS account with budget limits and a time-based lease. When your lease expires, the account is cleaned up and everything you created in it is deleted.</p>
 
   <div class="cards">
     <div class="card"><div class="icon">🔑</div><h4>SSO Login</h4><p>Access via IAM Identity Center — no static keys needed</p></div>
@@ -92,7 +92,7 @@
     <div class="card"><div class="icon">💰</div><h4>Budget Controls</h4><p>Spend limits enforced with alerts</p></div>
     <div class="card"><div class="icon">🔄</div><h4>Auto Cleanup</h4><p>All resources removed when lease ends</p></div>
     <div class="card"><div class="icon">🛡️</div><h4>Guardrails</h4><p>SCPs prevent risky or expensive actions</p></div>
-    <div class="card"><div class="icon">🌏</div><h4>Region: ap-southeast-1</h4><p>Singapore region for low latency</p></div>
+    <div class="card"><div class="icon">🌏</div><h4>Region: ap-southeast-5</h4><p>Malaysia is the recommended region for our tutorials</p></div>
   </div>
 
   <!-- Prerequisites -->
@@ -125,8 +125,8 @@
     <tr><th>Status</th><th>Meaning</th><th>Action</th></tr>
     <tr><td><strong style="color:#c8f135">Active</strong></td><td>Account is ready to use</td><td>Click "Access Account"</td></tr>
     <tr><td><strong style="color:#f5a623">Pending</strong></td><td>Waiting for admin approval</td><td>Wait for notification</td></tr>
-    <tr><td><strong style="color:#888">Frozen</strong></td><td>Budget or time limit reached — read-only</td><td>Contact admin for extension</td></tr>
-    <tr><td><strong style="color:#555">Expired</strong></td><td>Lease ended, account being cleaned up</td><td>Request a new lease</td></tr>
+    <tr><td><strong style="color:#888">Frozen</strong></td><td>Budget or time limit reached — access blocked or limited; resources still exist</td><td>Contact admin for extension</td></tr>
+    <tr><td><strong style="color:#555">Expired</strong></td><td>Lease ended — account cleaned, all resources deleted</td><td>Request a new lease</td></tr>
   </table>
 
   <!-- Step 3 -->
@@ -176,19 +176,19 @@ export AWS_SESSION_TOKEN="..."</code></pre>
   <h2><span class="step-badge">5</span> Verify Your Access</h2>
   <p>Once in the AWS Console:</p>
   <ol>
-    <li>Check the <strong>region</strong> in the top right — it should say <strong>Singapore (ap-southeast-1)</strong></li>
+    <li>Check the <strong>region</strong> in the top right — switch to <strong>Asia Pacific (Malaysia) ap-southeast-5</strong>, the region our tutorials use</li>
     <li>Try opening a service like <strong>S3</strong> or <strong>Lambda</strong> to confirm access works</li>
-    <li>If you need Bedrock, go to <strong>Amazon Bedrock → Model access</strong> and check which models are enabled</li>
+    <li>If you need Bedrock, open <strong>Amazon Bedrock → Model catalog</strong>. The old "Model access" page is retired: serverless models turn on automatically the first time they are used. Anthropic (Claude) models need a one-time <strong>use case details</strong> form per account.</li>
   </ol>
-  <div class="tip">If Bedrock models aren't enabled, ask your administrator — they may need to enable model access via a blueprint or SCP update.</div>
+  <div class="tip">If a Bedrock call is still denied after you submitted the use case form, ask your administrator: a Service Control Policy (SCP) or the lease template may block the model or region.</div>
 
   <!-- What you can do -->
   <h2>What You Can Do in the Sandbox</h2>
   <table>
     <tr><th>Allowed</th><th>Restricted</th></tr>
-    <tr><td>Create Lambda functions</td><td>Create IAM users (use existing roles)</td></tr>
+    <tr><td>Create Lambda functions</td><td>Create IAM users or long-term access keys (use SSO credentials)</td></tr>
     <tr><td>Create S3 buckets</td><td>Modify organization settings</td></tr>
-    <tr><td>Use Amazon Bedrock (if enabled)</td><td>Launch expensive instances (p4d, etc.)</td></tr>
+    <tr><td>Use Amazon Bedrock (Claude Haiku 4.5, Nova 2 Lite)</td><td>Launch expensive instances (p4d, etc.)</td></tr>
     <tr><td>Create API Gateway APIs</td><td>Create VPN/Direct Connect</td></tr>
     <tr><td>Deploy CloudFormation stacks</td><td>Exceed budget limit</td></tr>
     <tr><td>Use DynamoDB, SQS, SNS</td><td>Access other accounts</td></tr>
@@ -202,19 +202,17 @@ export AWS_SESSION_TOKEN="..."</code></pre>
     <li><strong>Budget used</strong> — current spend vs. your limit</li>
     <li><strong>Account status</strong> — Active, Frozen, or Expired</li>
   </ul>
-  <div class="warning">When your budget reaches the threshold or your lease time expires, your account will be frozen. You'll lose access and all resources will be cleaned up automatically.</div>
+  <div class="warning"><strong>Frozen</strong> means your budget or time limit was reached: access is blocked or limited, but resources still exist until an admin extends the lease or it expires. <strong>Expired</strong> means the lease ended: the account is cleaned and all resources are deleted. Your deployed app stops working then because the account is wiped, not because of any credential. Keep your code in GitHub so you can redeploy.</div>
 
-  <!-- Using with GitHub Actions -->
-  <h2>Using Sandbox Credentials with GitHub Actions</h2>
-  <p>If you're deploying via GitHub Actions (e.g., the PartyRock tutorial), add these as GitHub secrets:</p>
-  <table>
-    <tr><th>Secret Name</th><th>Value</th></tr>
-    <tr><td><code>AWS_ACCESS_KEY_ID</code></td><td>From CLI credentials (starts with <code>ASIA</code>)</td></tr>
-    <tr><td><code>AWS_SECRET_ACCESS_KEY</code></td><td>From CLI credentials</td></tr>
-    <tr><td><code>AWS_SESSION_TOKEN</code></td><td>From CLI credentials (very long string)</td></tr>
-    <tr><td><code>SAM_DEPLOY_BUCKET</code></td><td>Create one in S3, or use a pre-existing bucket</td></tr>
-  </table>
-  <div class="warning">Sandbox credentials expire. When you get a new session, you must update all 3 credential secrets in GitHub with fresh values.</div>
+  <!-- Deploying -->
+  <h2>Deploying Apps in the Sandbox</h2>
+  <p>Deploy from Kiro or AWS CloudShell with <code>sam deploy</code>, using the SSO or CLI credentials from your lease (see Step 4). Do <strong>not</strong> copy sandbox credentials into GitHub secrets: they expire with the session and are easy to leak. GitHub Actions with OIDC is for accounts where you are allowed to create an IAM role; ask your coach if yours is.</p>
+  <ul>
+    <li><code>sam deploy</code> (not <code>sam build</code>) uploads artifacts and creates the stack.</li>
+    <li>Lambda functions use their own <strong>execution role</strong> from the stack, not your temporary credentials.</li>
+    <li>Set an AWS Budget alert ($5–10) in the account; Bedrock is pay-per-use.</li>
+  </ul>
+  <div class="tip">The step-by-step version is in the Redeploy guide: <a href="/tutorials/partyrock-to-aws/redeploy-sandbox.html">Redeploy After Sandbox Expires</a>.</div>
 
   <!-- Troubleshooting -->
   <h2>Troubleshooting</h2>
@@ -222,11 +220,11 @@ export AWS_SESSION_TOKEN="..."</code></pre>
     <tr><th>Issue</th><th>Solution</th></tr>
     <tr><td>"Access Denied" in console</td><td>Your lease may have expired or been frozen. Check the sandbox portal.</td></tr>
     <tr><td><code>ExpiredTokenException</code></td><td>Get fresh CLI credentials from the sandbox portal.</td></tr>
-    <tr><td>Can't create IAM roles</td><td>SCPs restrict this. Use the pre-existing execution role provided by the sandbox.</td></tr>
-    <tr><td>Bedrock models not available</td><td>Ask your admin to enable model access for the sandbox OU.</td></tr>
+    <tr><td>Can't create IAM users or roles</td><td>SCPs restrict IAM. Don't create IAM users or access keys. Deploy with your SSO credentials and ask your coach which IAM actions your lease allows.</td></tr>
+    <tr><td>Bedrock models not available</td><td>Submit the Anthropic use case form in Bedrock → Model catalog, then retry. If still denied, ask your admin whether an SCP blocks the model or region.</td></tr>
     <tr><td>"Budget exceeded"</td><td>Your spend hit the limit. Ask admin to increase or wait for a new lease.</td></tr>
-    <tr><td>Account shows "Frozen"</td><td>Budget or time limit reached. You can view but not modify resources.</td></tr>
-    <tr><td>Can't access certain regions</td><td>SCPs may restrict regions. Use <code>ap-southeast-1</code> (Singapore).</td></tr>
+    <tr><td>Account shows "Frozen"</td><td>Budget or time limit reached. Access is blocked or limited. Ask your admin about an extension before the lease expires and everything is deleted.</td></tr>
+    <tr><td>Can't access certain regions</td><td>SCPs restrict regions. Use <code>ap-southeast-5</code> (Malaysia). Allowed regions are typically ap-southeast-5, ap-southeast-1, ap-southeast-3, us-east-1 and us-west-2 (check with your coach).</td></tr>
   </table>
 
   <!-- Quick Reference -->
@@ -236,11 +234,13 @@ export AWS_SESSION_TOKEN="..."</code></pre>
       <tr><th>Setting</th><th>Value</th></tr>
       <tr><td>Sandbox Portal</td><td><a href="https://aws-sandbox.eliteacademy.id" target="_blank">aws-sandbox.eliteacademy.id</a></td></tr>
       <tr><td>SSO Portal</td><td><a href="https://eliteacademy.awsapps.com/start" target="_blank">eliteacademy.awsapps.com/start</a></td></tr>
-      <tr><td>Region</td><td><code>ap-southeast-1</code> (Singapore)</td></tr>
+      <tr><td>Region</td><td><code>ap-southeast-5</code> (Malaysia), recommended. Others may be allowed; check with your coach.</td></tr>
       <tr><td>Your username</td><td>Your registered email address</td></tr>
       <tr><td>Credentials type</td><td>Temporary (session token required)</td></tr>
     </table>
   </div>
+
+  <p style="margin-top:32px;font-size:13px;color:#888">Last verified: 2026-12. Regions and limits depend on your lease template; confirm with your coach.</p>
 
   <!-- Need Help -->
   <h2>Need Help?</h2>

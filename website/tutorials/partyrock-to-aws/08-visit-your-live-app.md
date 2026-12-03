@@ -14,14 +14,14 @@ and make sure everything is working the way it should.
 
    > 📸 **Screenshot:** The "Print URLs" step shows two lines:
    > ```
-   > ✅ API URL:      https://abc123.execute-api.us-east-1.amazonaws.com/prod
-   > ✅ Frontend URL: http://my-app-frontend-123456789.s3-website-us-east-1.amazonaws.com
+   > ✅ API URL:      https://abc123.execute-api.ap-southeast-5.amazonaws.com/prod
+   > ✅ Frontend URL: https://d1234abcd.cloudfront.net
    > ```
 
 5. Copy the **Frontend URL** — this is your live app
 
-> 💡 Notice the URL starts with `http://` — not `https://`. This means it is not yet
-> secure. Step 9 shows you how to add HTTPS with CloudFront (recommended).
+> 💡 The URL is a CloudFront **https://** address. The S3 bucket behind it is private; only CloudFront
+> (through Origin Access Control) can read it, and plain HTTP redirects to HTTPS. HTTPS is required, not optional.
 
 ---
 
@@ -39,14 +39,14 @@ and make sure everything is working the way it should.
 
 1. Fill in the input fields
 2. Click the **Run All** button
-3. Wait 5–10 seconds for the AI to respond
+3. Wait a few seconds for the AI to respond
 4. The AI output areas should fill with generated content
 
    > 📸 **Screenshot:** After clicking "Run All", the AI output boxes show a spinning
    > loader, then fill with text responses from Claude.
 
-> 💡 The first request after a period of inactivity may take 10–15 seconds.
-> This is called a "cold start" — Lambda is waking up. Subsequent requests are faster.
+> 💡 The first request after a period of inactivity can be slower. This is a "cold start". For Python
+> it is usually under 1–2 seconds, and longer with big dependencies. Model response time is separate.
 
 ---
 
@@ -67,8 +67,7 @@ Each AI output area has a **Copy** button that copies the response text to your 
    > ⚠️ If you do not see copy buttons, ask Kiro:
    > *"Add a copy-to-clipboard button to each AI output area in my index.html"*
 
-   > ⚠️ Copy buttons only work on HTTPS pages. If they do not work, add CloudFront first
-   > (Step 9.1) then test again.
+   > ⚠ Copy buttons only work on HTTPS pages. Use the CloudFront URL.
 
 ### Reset button
 The **Reset** button clears all inputs and outputs so you can start fresh.
@@ -127,54 +126,33 @@ Checking logs is how you diagnose problems when something goes wrong.
 > 💡 If your app returned an error, you will see a line starting with `ERROR` in the logs.
 > Copy that line and paste it into Kiro — it will help diagnose the problem.
 
-> 💡 You can also check the CloudWatch dashboard you created in Step 3.6 to see
-> graphs of errors and invocations over time.
+> 💡 Set a retention period on each log group (Step 7.6) so logs do not pile up.
 
 ---
 
-## 8.7 Set a Billing Alarm So You Never Get Surprised
+## 8.7 Confirm Your AWS Budget
 
-AWS charges based on usage. For a personal app with low traffic, costs are near zero —
-but it is good practice to set a billing alarm so you get an email if costs ever spike.
+You created a $5–10 AWS Budget in Step 2.11. It is required. Open **Billing and Cost Management → Budgets**
+and confirm it exists and your email is subscribed. Bedrock is pay-per-use, so a Budget is how you notice problems.
 
-1. In the AWS Console, click your **account name** in the top right
-2. Click **Billing and Cost Management**
-
-   > 📸 **Screenshot:** Clicking your account name opens a dropdown menu.
-   > "Billing and Cost Management" appears near the bottom.
-
-3. In the left sidebar, click **Budgets** → **Create budget**
-4. Select **Use a template** → **Zero spend budget**
-   (sends you an email the moment any charges appear above the free tier)
-5. Enter your email address → **Create budget**
-
-   > 📸 **Screenshot:** The budget template selection shows "Zero spend budget" as an option.
-   > Select it, enter your email, and click Create budget.
-
-   > 💡 Alternatively, choose **Monthly cost budget** and set a threshold of $5.
-   > This gives you a warning before costs get significant.
-
-> ⚠️ If you ever see unexpected charges, the most common cause is forgetting to delete
-> a test resource. Check the AWS Cost Explorer to see which service is charging you.
+> ⚠ If you ever see unexpected charges, check **Cost Explorer** to see which service is charging you.
 
 ---
 
 ## 8.8 What to Do If the App Is Slow
 
 ### Cold starts (first request is slow)
-Lambda "sleeps" when not in use. The first request wakes it up, which takes 5–15 seconds.
-Subsequent requests are fast (under 2 seconds). This is normal behavior.
+Lambda "sleeps" when not in use. The first request wakes it up, which usually takes under 1–2 seconds for Python (longer with big dependencies).
+This is normal behavior.
 
 **Fix:** Add a loading message like "Warming up... this may take a moment on first use."
 
 ### Large responses taking a long time
 If Claude is generating a very long response, the user sees nothing until it is fully done.
 
-**Fix:** Ask Kiro about enabling **Lambda response streaming**:
-*"Can my Lambda functions stream responses back to the frontend instead of waiting for the full response?"*
-
-Streaming shows text to the user word-by-word as Claude generates it — just like ChatGPT.
-This requires changes to both the Lambda function and the frontend JavaScript.
+**Fix:** keep `max_tokens` reasonable and show a loading message. The REST API integration timeout is
+29 seconds (it can be raised on request), so do not raise the Lambda timeout beyond it. Streaming needs a different
+setup and is not part of this tutorial.
 
 ### One widget failing and blocking others
 If your app has multiple AI widgets and one fails, it should not stop the others from running.
@@ -194,10 +172,10 @@ If your app has multiple AI widgets and one fails, it should not stop the others
 | Works on mobile | ✅ Yes | ✅ Yes |
 | Share with anyone | Limited | ✅ Yes |
 | Custom domain possible | ❌ No | ✅ Yes |
-| HTTPS (secure padlock) | ✅ Yes | ✅ Yes (after Step 9) |
-| API key protection | N/A | ✅ Yes (set up in Step 7.5) |
-| Cost controls | N/A | ✅ Yes (throttling + alarms) |
-| Cost | Free (PartyRock credits) | ~$0 (AWS free tier) |
+| HTTPS (secure padlock) | ✅ Yes | ✅ Yes (CloudFront, required) |
+| Authentication | PartyRock login | Cognito / authorizer / IAM (an API key alone is not authentication) |
+| Cost controls | N/A | Budget + usage plan + WAF rate limit |
+| Cost | Free (PartyRock credits) | Pay-per-use (Bedrock has no free tier) |
 
 ---
 
@@ -206,12 +184,11 @@ If your app has multiple AI widgets and one fails, it should not stop the others
 Your PartyRock app is now a real, published web application running on AWS.
 
 **What you built:**
-- A website hosted on Amazon S3
+- A website on a private S3 bucket served through CloudFront (HTTPS)
 - AI-powered backend running on AWS Lambda
 - Connected to Amazon Bedrock (Claude AI)
 - Deployed automatically via GitHub Actions
-- Protected by an API key
-- Monitored with CloudWatch alarms and a billing alarm
+- Protected by real authentication, a usage plan and a Budget alert
 
 **Next steps:**
 - See Step 9 to add HTTPS via CloudFront (recommended) and optional extras

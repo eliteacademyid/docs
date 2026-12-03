@@ -4,7 +4,7 @@ If you no longer need your app, or you want to start fresh, this step shows you
 how to cleanly remove all the AWS resources your app created.
 
 > ⚠️ Deleting your app is permanent. All your Lambda functions, API Gateway,
-> and app-specific S3 buckets will be deleted. Your GitHub repository and code
+> CloudFront distribution, DynamoDB table and app-specific S3 buckets will be deleted. Your GitHub repository and code
 > are NOT affected — you can always redeploy later.
 
 ---
@@ -41,18 +41,19 @@ as a single CloudFormation "stack." Deleting the stack removes everything at onc
    > 📸 **Screenshot:** After deletion, the stack no longer appears in the list.
    > All associated AWS resources have been removed.
 
-> 💡 If the deletion fails with an error like "S3 bucket is not empty", you need to
-> empty the S3 bucket first (see step 11.3), then try deleting the stack again.
+> ⚠ CloudFormation cannot delete an S3 bucket that still has objects. **Empty the frontend bucket first**
+> (Step 11.3), then delete the stack. If the delete fails with "bucket is not empty", empty it and retry.
+> Deleting the stack also removes the CloudFront distribution and DynamoDB table if they are in your template.
 
 ---
 
 ## 11.2 Delete the SAM Artifacts Bucket
 
-The S3 bucket you created in Step 2.10 for SAM deployment artifacts is NOT part of
-the CloudFormation stack — it must be deleted manually.
+The S3 bucket that `sam deploy --resolve-s3` created for deployment artifacts (stack `aws-sam-cli-managed-default`)
+is NOT part of your app stack, so delete it manually if you no longer use SAM in this account.
 
 1. In the AWS Console, search for **S3** and click it
-2. Find your SAM artifacts bucket (the one named `yourname-sam-deploy-2024`)
+2. Find your SAM artifacts bucket (named like `aws-sam-cli-managed-default-samclisourcebucket-...`)
 3. Click on the bucket name
 
    > 📸 **Screenshot:** The S3 buckets list shows all your buckets. Click the name
@@ -101,7 +102,7 @@ with the stack and accumulate over time (though they cost very little).
 
 ## 11.5 Delete the CloudFront Distribution (if you set one up)
 
-If you added CloudFront in Step 9.1:
+If CloudFront is in your SAM template, the stack deletion already removed it. If you created it by hand:
 
 1. In the AWS Console, search for **CloudFront** and click it
 2. Find your distribution in the list
@@ -128,15 +129,13 @@ If you added DynamoDB for chat sessions in Step 9.4:
 
 ---
 
-## 11.7 Delete the IAM User (optional)
+## 11.7 Delete the Deploy Role and OIDC Provider (optional)
 
-If you no longer need the `github-deployer` IAM user:
+If you no longer need the GitHub Actions deploy role from Step 2.8:
 
 1. In the AWS Console, search for **IAM** and click it
-2. Click **Users** in the left sidebar
-3. Click on `github-deployer`
-4. Click **Delete** in the top right
-5. Type the username to confirm → click **Delete**
+2. **Roles** → select the deploy role → **Delete**
+3. **Identity providers** → `token.actions.githubusercontent.com` → **Delete** (only if no other project uses it)
 
 ---
 
@@ -145,8 +144,8 @@ If you no longer need the `github-deployer` IAM user:
 After completing the steps above, these things remain:
 - Your **GitHub repository** — your code is safe, you can redeploy anytime
 - Your **AWS account** — the account itself is not deleted
-- Your **billing alarm** — this is fine to keep
-- Your **CloudWatch dashboard** — this is fine to keep or delete manually
+- Your **AWS Budget** — keep it
+- Any CloudWatch dashboard you created by hand — keep or delete manually
 
 ---
 
@@ -166,6 +165,7 @@ If you want to bring your app back:
 - [ ] CloudFormation stack deleted
 - [ ] SAM artifacts S3 bucket emptied and deleted
 - [ ] CloudWatch log groups deleted
-- [ ] CloudFront distribution disabled and deleted (if applicable)
+- [ ] Frontend bucket emptied before stack deletion
+- [ ] CloudFront distribution disabled and deleted (if created by hand)
 - [ ] DynamoDB table deleted (if applicable)
-- [ ] IAM user deleted (optional)
+- [ ] Deploy role / OIDC provider deleted (optional)

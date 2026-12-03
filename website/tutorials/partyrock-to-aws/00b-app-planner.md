@@ -105,7 +105,7 @@ Open each widget's ✏️ edit panel in PartyRock and copy the details here.
 - Accepted file types: Images, PDF, DOCX, PPTX, CSV, JSON, HTML
 - Which AI widget uses this uploaded file?
 
-> 💡 File uploads are handled directly via base64 encoding — no extra setup needed. The generated app reads the file in the browser, converts it to base64, and sends it in the same request as the linked AI widget. This works for files up to ~15MB. For larger files, see Step 9.5 of the full tutorial.
+> 💡 File uploads are handled directly via base64 encoding — no extra setup needed. The generated app reads the file in the browser, converts it to base64, and sends it in the same request as the linked AI widget. This works for files up to about 4MB (the Lambda payload limit is 6MB and base64 adds ~33%). For larger files, see Step 9.5 of the full tutorial.
 
 ---
 
@@ -139,4 +139,7 @@ Anything special Kiro should know — dark theme, reset button, conversation his
 Once Kiro has generated your app files, continue with:
 
 - **Path A (personal account):** Steps 2 → 3 → 4 → 5 → 6 → 7 → 8
-- **Path B (sandbox):** Steps 02b → 3 → 4 → 5 → 6 → 7 → 8
+- **Path B (sandbox):** Steps 02b → 3 → 8 (deploy with `sam deploy`; GitHub steps 4–7 are optional)
+
+> Keep your app repository **private** and never paste API keys or Bearer keys into the planner form or into Kiro prompts.
+> *Last verified: 2026-12.*

@@ -1,0 +1,178 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Reference only (last verified 2026-12). REST API + Lambda (scoped Bedrock policy),
+  private S3 + CloudFront with OAC, DynamoDB with TTL. Region: ap-southeast-5.
+  Replace placeholders, review, and add a real authorizer (Cognito / Lambda / IAM) before exposing it.
+
+Parameters:
+  ModelId:
+    Type: String
+    Default: global.anthropic.claude-haiku-4-5-20251001-v1:0
+    Description: Bedrock inference profile ID used by the function
+  FoundationModelId:
+    Type: String
+    Default: anthropic.claude-haiku-4-5-20251001-v1:0
+    Description: Underlying foundation model the inference profile routes to
+  CognitoUserPoolArn:
+    Type: String
+    Description: ARN of your Cognito user pool (real authentication)
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Timeout: 25 # keep below the 29 s API Gateway integration timeout
+    MemorySize: 256
+
+Resources:
+  # ---------- Frontend: private bucket + CloudFront (OAC) ----------
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  OAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ${AWS::StackName}-oac
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        HttpVersion: http2
+        Origins:
+          - Id: s3origin
+            # S3 REST endpoint (not the s3-website endpoint); required for OAC
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OAC.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: s3origin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Statement:
+          - Sid: AllowCloudFrontOnly
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub ${FrontendBucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+
+  # ---------- Data: DynamoDB with TTL ----------
+  SessionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: session_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: session_id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires_at # epoch seconds; deletion is lazy (~48 h), also filter in code
+        Enabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  # ---------- Backend: Lambda + REST API ----------
+  GenerateLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-generate
+      RetentionInDays: 14
+
+  GenerateFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: GenerateLogGroup
+    Properties:
+      FunctionName: !Sub ${AWS::StackName}-generate
+      CodeUri: backend/lambda/
+      Handler: generate.handler
+      ReservedConcurrentExecutions: 5
+      Environment:
+        Variables:
+          MODEL_ID: !Ref ModelId
+          TABLE_NAME: !Ref SessionsTable
+      Policies:
+        - Statement:
+            - Sid: InvokeExactModelOnly
+              Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource:
+                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${ModelId}
+                - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/${FoundationModelId}
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SessionsTable
+      Events:
+        Generate:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /generate
+            Method: POST
+
+  Api:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Auth:
+        DefaultAuthorizer: CognitoAuth
+        AddDefaultAuthorizerToCorsPreflight: false
+        Authorizers:
+          CognitoAuth:
+            UserPoolArn: !Ref CognitoUserPoolArn
+        UsagePlan: # quota and throttling only; an API key is NOT authentication
+          CreateUsagePlan: PER_API
+          Quota:
+            Limit: 10000
+            Period: MONTH
+          Throttle:
+            RateLimit: 10
+            BurstLimit: 20
+      Cors:
+        AllowOrigin: !Sub "'https://${Distribution.DomainName}'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowMethods: "'POST,OPTIONS'"
+      MethodSettings:
+        - ResourcePath: /*
+          HttpMethod: '*'
+          ThrottlingRateLimit: 10
+          ThrottlingBurstLimit: 20
+
+Outputs:
+  SiteUrl:
+    Value: !Sub https://${Distribution.DomainName}
+  ApiUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com/prod
+  FrontendBucketName:
+    Value: !Ref FrontendBucket
+  DistributionId:
+    Value: !Ref Distribution

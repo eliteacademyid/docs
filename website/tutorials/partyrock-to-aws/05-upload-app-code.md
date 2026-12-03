@@ -7,7 +7,7 @@ You do not need to understand the code — just upload the files.
 
 ## Before You Start This Step
 
-- [ ] You have completed Step 4 (GitHub account and repository created)
+- [ ] You have completed Step 4 (GitHub account and **private** repository created)
 - [ ] Kiro has generated your app files (from the App Planner prompt in Step 0)
 - [ ] You have your app folder on your computer with `frontend/`, `backend/`, `infra/`, and `.github/` subfolders
 
@@ -44,6 +44,8 @@ and select **Download** or **Reveal in Finder/Explorer**.
 ---
 
 ## 5.3 Upload Files to GitHub — Using the Web Interface
+
+> ⚠ **Never commit secrets.** Do not paste API keys, Bearer keys or credentials into any file you upload.
 
 GitHub lets you upload files directly from your browser. No Git knowledge needed.
 
@@ -143,8 +145,8 @@ Kiro can add two simple protections:
 
 **What is requirements.txt?** A text file that lists the Python libraries your Lambda function needs. Kiro generates this automatically with the correct versions, but if you need to create it manually:
 
-- For **text generation and chatbot** Lambdas: `flask>=3.0.0` and `boto3>=1.34.0`
-- For **image generation** Lambdas: `boto3>=1.34.0` only
+- Standard Lambda handlers need only `boto3>=1.34.0` (Lambda already ships boto3; pin it only if you need a newer version)
+- Add other libraries only if your code imports them
 
 1. In your GitHub repository, navigate into `backend/lambda/`
 2. Click **Add file** → **Create new file**
@@ -152,8 +154,8 @@ Kiro can add two simple protections:
 4. If Kiro already generated this file, copy its contents. Otherwise add the appropriate libraries above.
 5. Commit message: `Add requirements.txt` → **Commit new file**
 
-   > 💡 Text and chatbot Lambdas use Flask for streaming. Image Lambdas use a standard
-   > handler and only need boto3. Kiro generates the correct requirements.txt for each.
+   > 💡 The app uses an API Gateway REST API with standard Lambda handlers (no streaming).
+   > Kiro generates the correct requirements.txt for each function.
 
 ---
 
@@ -197,15 +199,20 @@ bold text, bullet points, and headers — just like ChatGPT.
 2. Find the closing `</head>` tag and add this line **just before** it:
    ```html
    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+   <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
    ```
+   (For production, pin versions and add `integrity` attributes.)
 3. Now find where AI responses are displayed in the JavaScript. Look for lines like:
    ```javascript
    outputElement.textContent = responseText;
    ```
    Change `textContent` to use marked:
    ```javascript
-   outputElement.innerHTML = marked.parse(responseText);
+   outputElement.innerHTML = DOMPurify.sanitize(marked.parse(responseText));
    ```
+
+   > ⚠ **Always sanitize.** Model output is untrusted. `marked` does not sanitize HTML, so
+   > without DOMPurify a crafted response could run script in your page (XSS).
 
    > 💡 If you are not sure where to find this, ask Kiro:
    > *"Update my index.html to render AI responses as markdown using marked.js"*
@@ -249,5 +256,6 @@ Before moving on, you should have:
 - [ ] Lambda functions updated with input length limits and prompt injection protection
 - [ ] `requirements.txt` added to the Lambda folder (can be empty)
 - [ ] Page title and emoji favicon added to `index.html`
-- [ ] `marked.js` script tag added and AI outputs updated to use `marked.parse()`
+- [ ] `marked.js` and DOMPurify added; AI outputs rendered with `DOMPurify.sanitize(marked.parse(...))`
+- [ ] Repository is **private** and contains no API keys or Bearer keys
 - [ ] Character counters added to text input fields
