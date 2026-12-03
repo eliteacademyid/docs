@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Turn a PartyRock app into an AWS web app with two Kiro prompts: Kiro builds, deploys and tests it in your sandbox.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+  <title>PartyRock → AWS, Fully with Kiro - Elite Academy Docs</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f0f0f; color: #e0e0e0; line-height: 1.7; }
+    a { color: #c8f135; }
+    @media print {
+      body { background: #fff; color: #111; font-size: 12px; }
+      nav, .progress-bar-wrap, .hero-btns, .nav-btns, .how-to-use,
+      .add-widget-btn, .copy-big-btn, .copy-btn, .btn, #widgetsContainer,
+      .page-cols > div:last-child { display: none !important; }
+      .page { display: block !important; max-width: 100%; padding: 0; }
+      .page:not(.active) { display: none !important; }
+      h2 { color: #111; font-size: 18px; }
+      h3 { color: #333; }
+      .tip, .warning { border-left: 3px solid #333; background: #f5f5f5; color: #333; }
+      .tip::before { content: "Tip: "; }
+      .warning::before { content: "Important: "; }
+      .screenshot { border: 1px dashed #999; background: #f9f9f9; color: #555; }
+      .screenshot::before { content: "Screenshot: "; }
+      table { border-collapse: collapse; width: 100%; }
+      th { background: #333; color: #fff; }
+      td, th { border: 1px solid #ccc; padding: 6px 8px; }
+      code { background: #f0f0f0; border: 1px solid #ddd; }
+      pre { background: #f5f5f5; border: 1px solid #ddd; white-space: pre-wrap; }
+      .checklist li::before { content: "☐  "; }
+      a { color: #333; text-decoration: underline; }
+    }
+
+    /* GLOBAL HEADER */
+    .global-header { background: #1a1a1a; border-bottom: 1px solid #2a2a2a; padding: 0 24px; position: fixed; top: 0; left: 0; right: 0; z-index: 200; }
+    .global-header .inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; height: 50px; gap: 32px; }
+    .global-header .logo { color: #c8f135; font-weight: 700; font-size: 16px; text-decoration: none; }
+    .global-header .links { display: flex; gap: 4px; }
+    .global-header .links a { color: #aaa; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 13px; transition: color 0.2s, background 0.2s; }
+    .global-header .links a:hover { color: #fff; background: #2a2a2a; }
+    .global-header .links a.active { color: #c8f135; }
+
+    /* NAV - Left Sidebar */
+    nav { background: #1a1a1a; border-right: 1px solid #2a2a2a; padding: 16px 0; position: fixed; top: 50px; left: 0; z-index: 100; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; width: 220px; height: calc(100vh - 50px); }
+    nav a { color: #aaa; text-decoration: none; padding: 8px 16px; font-size: 13px; white-space: nowrap; border-left: 3px solid transparent; transition: color 0.2s, background 0.2s; display: block; }
+    nav a:hover, nav a.active { color: #c8f135; background: #1a2208; border-left-color: #c8f135; }
+    nav .logo { color: #c8f135; font-weight: 700; font-size: 15px; margin: 0 0 12px; padding: 8px 16px; border-left: none !important; border-bottom: 1px solid #2a2a2a; }
+    nav .nav-section { color: #555; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 12px 16px 4px; }
+
+    /* Main content offset */
+    body { padding-left: 220px; padding-top: 50px; }
+
+    @media (max-width: 900px) {
+      .global-header { position: sticky; }
+      nav { position: relative; width: 100%; height: auto; top: 0; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid #2a2a2a; overflow-x: auto; overflow-y: hidden; }
+      nav a { padding: 10px 12px; border-left: none; border-bottom: 2px solid transparent; }
+      nav a:hover, nav a.active { border-left-color: transparent; border-bottom-color: #c8f135; }
+      nav .logo { margin: 0; border-bottom: none; }
+      nav .nav-section { display: none; }
+      body { padding-left: 0; padding-top: 0; }
+    }
+
+    /* HERO */
+    .hero { background: linear-gradient(135deg, #1a2208 0%, #0f0f0f 60%); padding: 80px 24px; text-align: center; border-bottom: 1px solid #2a2a2a; }
+    .hero h1 { font-size: clamp(28px, 5vw, 52px); font-weight: 800; color: #fff; margin-bottom: 16px; }
+    .hero h1 span { color: #c8f135; }
+    .hero p { font-size: 18px; color: #aaa; max-width: 600px; margin: 0 auto 32px; }
+    .hero-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn { padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; border: none; }
+    .btn-primary { background: #c8f135; color: #0f0f0f; }
+    .btn-outline { background: transparent; color: #c8f135; border: 1px solid #c8f135; }
+
+    /* LAYOUT */
+    .page { display: none; max-width: 860px; margin: 0 auto; padding: 48px 32px 80px; }
+    .page.active { display: block; }
+
+    /* STEPS */
+    h2 { font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    h3 { font-size: 18px; font-weight: 600; color: #c8f135; margin: 32px 0 12px; }
+    p { color: #ccc; margin-bottom: 16px; }
+    ul, ol { padding-left: 24px; color: #ccc; margin-bottom: 16px; }
+    li { margin-bottom: 8px; }
+
+    .step-badge { display: inline-block; background: #c8f135; color: #0f0f0f; border-radius: 50%; width: 32px; height: 32px; line-height: 32px; text-align: center; font-weight: 800; font-size: 14px; margin-right: 10px; }
+    .step-header { display: flex; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #2a2a2a; }
+    .step-header h2 { margin: 0; }
+    .time-badge { margin-left: auto; background: #1a2208; color: #c8f135; border: 1px solid #4a6a10; border-radius: 20px; padding: 4px 12px; font-size: 12px; white-space: nowrap; }
+
+    /* SCREENSHOT BOX */
+    .screenshot { background: #111; border: 1px dashed #444; border-radius: 8px; padding: 16px; margin: 16px 0; font-size: 13px; color: #888; }
+    .screenshot::before { content: "📸 Screenshot: "; color: #c8f135; font-weight: 600; }
+
+    /* WARNING / TIP / IMPORTANT */
+    .tip { background: #1a2208; border-left: 3px solid #c8f135; border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 16px 0; font-size: 14px; color: #ccc; }
+    .tip::before { content: "💡 Tip: "; color: #c8f135; font-weight: 600; }
+    .warning { background: #2a1a08; border-left: 3px solid #f5a623; border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 16px 0; font-size: 14px; color: #ccc; }
+    .warning::before { content: "⚠️ Important: "; color: #f5a623; font-weight: 600; }
+
+    /* CODE */
+    code { background: #1a1a1a; border: 1px solid #333; border-radius: 4px; padding: 2px 6px; font-size: 13px; color: #c8f135; font-family: monospace; }
+    pre { background: #111; border: 1px solid #2a2a2a; border-radius: 8px; padding: 16px; overflow-x: auto; margin: 16px 0; }
+    pre code { background: none; border: none; padding: 0; color: #e0e0e0; }
+
+    /* TABLE */
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+    th { background: #1a2208; color: #c8f135; padding: 10px 12px; text-align: left; }
+    td { padding: 10px 12px; border-bottom: 1px solid #2a2a2a; color: #ccc; }
+    tr:hover td { background: #1a1a1a; }
+
+    /* CHECKLIST */
+    .checklist { list-style: none; padding: 0; background: #1a1a1a; border-radius: 8px; padding: 16px; margin: 16px 0; }
+    .checklist li { padding: 6px 0; border-bottom: 1px solid #2a2a2a; display: flex; align-items: center; gap: 10px; }
+    .checklist li:last-child { border-bottom: none; }
+    .checklist li::before { content: "☐"; color: #c8f135; font-size: 16px; }
+
+    /* NAV BUTTONS */
+    .nav-btns { display: flex; justify-content: space-between; margin-top: 48px; padding-top: 24px; border-top: 1px solid #2a2a2a; }
+
+    /* OVERVIEW CARDS */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 24px 0; }
+    .card { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 10px; padding: 16px; }
+    .card .icon { font-size: 24px; margin-bottom: 8px; }
+    .card h4 { font-size: 14px; color: #fff; margin-bottom: 4px; }
+    .card p { font-size: 12px; color: #888; margin: 0; }
+
+    /* ARCHITECTURE DIAGRAM */
+    .arch-box { background: #111; border: 1px solid #333; border-radius: 8px; padding: 10px 14px; font-size: 12.5px; color: #fff; text-align: center; min-width: 110px; line-height: 1.5; }
+    .arch-arrow { color: #555; font-size: 18px; padding: 0 6px; flex-shrink: 0; }
+    @media (max-width: 640px) { .arch-arrow { transform: rotate(90deg); } }
+
+    .steps-list { list-style: none; padding: 0; }
+    .steps-list li { display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 1px solid #2a2a2a; cursor: pointer; border-radius: 8px; transition: background 0.2s; }
+    .steps-list li:hover { background: #1a1a1a; }
+    .steps-list li .num { background: #c8f135; color: #0f0f0f; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+    .steps-list li .info { flex: 1; }
+    .steps-list li .info strong { display: block; color: #fff; font-size: 14px; }
+    .steps-list li .info span { font-size: 12px; color: #888; }
+    .steps-list li .arrow { color: #555; }
+  
+    /* redeploy page additions */
+    html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+    h3[id] { scroll-margin-top: 70px; }
+    .cards { display: grid; gap: 12px; margin: 16px 0; }
+    pre code { font-size: 13px; line-height: 1.55; white-space: pre; }
+    td code, li code { word-break: break-word; }
+    table { display: block; overflow-x: auto; }
+    @media (max-width: 900px) { body { padding-left: 0; } nav { display: none; } }
+
+    /* kiro tutorial additions */
+    .prompt-head { display:flex; align-items:center; justify-content:space-between; margin:20px 0 -8px; color:#c8f135; font-size:13px; font-weight:600; }
+    .copy-btn { background:#c8f135; color:#0f0f0f; border:none; border-radius:6px; padding:6px 14px; font-size:13px; font-weight:700; cursor:pointer; }
+    .copy-btn:hover { opacity:.85; }
+    pre code { white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+<header class="global-header">
+  <div class="inner">
+    <a href="/" class="logo">📚 Elite Academy Docs</a>
+    <div class="links">
+      <a href="/tutorials/index.html" class="active">Tutorials</a>
+      <a href="/guides/index.html">Guides</a>
+    </div>
+  </div>
+</header>
+<nav>
+  <a href="/tutorials/index.html" class="logo">🤖 Deploy with Kiro</a>
+  <span class="nav-section">Steps</span>
+  <a href="#before">Before you start</a>
+  <a href="#step1">1. Open your sandbox</a>
+  <a href="#step2">2. Make a project folder</a>
+  <a href="#step3">3. Build the app</a>
+  <a href="#step4">4. Deploy the app</a>
+  <a href="#step5">5. Test it</a>
+  <a href="#step6">6. Change and redeploy</a>
+  <a href="#step7">7. Save your code</a>
+  <a href="#step8">8. Clean up</a>
+  <a href="#what-you-get">What Kiro builds</a>
+  <a href="#troubleshooting" style="color:#f5a623">🛠 Troubleshooting</a>
+</nav>
+
+<div class="page active" id="page-kiro">
+
+  <div class="step-header">
+    <div class="step-badge">🤖</div>
+    <h2>PartyRock → AWS, Fully with Kiro</h2>
+    <span class="time-badge">⏱ ~30–45 min</span>
+  </div>
+  <p style="color:#aaa;font-size:15px">The short path. You copy <strong style="color:#fff">two prompts</strong> into Kiro. Kiro writes the code, installs the tools, signs you in, deploys to AWS and tests the app. You read each command and click <strong style="color:#fff">Approve</strong>. You never type a terminal command yourself.</p>
+
+  <div class="cards">
+    <div class="card"><div class="icon">🧩</div><h4>Prompt 1: Build</h4><p>PartyRock screenshots → app code</p></div>
+    <div class="card"><div class="icon">🚀</div><h4>Prompt 2: Deploy</h4><p>Code → live HTTPS website</p></div>
+    <div class="card"><div class="icon">✅</div><h4>You</h4><p>Approve commands, click Allow</p></div>
+  </div>
+
+  <div class="tip">Want to see every AWS console step and learn each service by hand? Use the <a href="/tutorials/partyrock-to-aws/tutorial.html">full tutorial</a> (~2 hours). It builds the same kind of app.</div>
+
+  <!-- BEFORE -->
+  <h3 id="before">Before You Start</h3>
+  <ul class="checklist">
+    <li>Kiro is installed and you are signed in with <strong>Your organization</strong> (<a href="/guides/kiro-login.html">Kiro Login guide</a>)</li>
+    <li>You have an <strong>Active</strong> sandbox lease (<a href="/guides/aws-sandbox.html">AWS Sandbox guide</a>)</li>
+    <li>You have screenshots of your PartyRock app and of each widget's ✏ edit panel</li>
+  </ul>
+  <div class="warning"><strong>Approve with care.</strong> Kiro runs commands with your sandbox permissions. Keep Kiro in <strong>Supervised</strong> mode and read each command before you click Approve. Never paste access keys, passwords or tokens into the chat. Kiro usage spends your Kiro credits.</div>
+
+  <!-- STEP 1 -->
+  <h3 id="step1">Step 1 — Open Your Sandbox and Copy the Account ID</h3>
+  <ol>
+    <li>Open <a href="https://aws-sandbox.eliteacademy.id" target="_blank" rel="noopener">aws-sandbox.eliteacademy.id</a> and sign in.</li>
+    <li>Open your <strong>Active</strong> lease.</li>
+    <li>Copy the <strong>Account ID</strong> (12 digits). Kiro will ask for it in Step 4.</li>
+  </ol>
+  <div class="tip">A new lease usually means a new Account ID. Always use the one on your current Active lease.</div>
+
+  <!-- STEP 2 -->
+  <h3 id="step2">Step 2 — Make a Project Folder and Open It in Kiro</h3>
+  <ol>
+    <li>Create an empty folder, for example <code>my-partyrock-app</code>.</li>
+    <li>In Kiro: <strong>File → Open Folder</strong> → choose that folder.</li>
+    <li>Open the Kiro chat panel. Check that the mode switch shows <strong>Supervised</strong>, not Autopilot.</li>
+  </ol>
+
+  <!-- STEP 3 -->
+  <h3 id="step3">Step 3 — Prompt 1: Build the App</h3>
+  <ol>
+    <li>Fill in the two lines at the top of the prompt: your app name and what it does.</li>
+    <li>Paste the prompt into the Kiro chat.</li>
+    <li>Drag your PartyRock screenshots into the <strong>same</strong> message, then send.</li>
+    <li>Read Kiro's summary. Ask it to fix anything that does not match your PartyRock app.</li>
+  </ol>
+  <div class="prompt-head"><span>Prompt 1 — Build</span><button class="copy-btn" data-target="prompt-build">📋 Copy</button></div>
+<pre><code id="prompt-build">APP NAME: [your app name]
+WHAT IT DOES: [one or two sentences]
+
+You are my build assistant. Turn the PartyRock app in the attached screenshots into a small AWS web app in this folder. Read every widget from the screenshots: its type, title, prompt text and which other widgets it uses. Do NOT deploy anything and do NOT run any aws or sam command yet.
+
+FIRST create .kiro/steering/project.md with these rules, so every later chat follows them:
+- AWS profile "sandbox", region ap-southeast-5 (Malaysia), on every aws and sam command.
+- Never create IAM users or access keys. Never print, store or ask for secrets. Never git push without asking.
+- Never delete anything outside this project's own CloudFormation stack.
+- Keep everything in infra/template.yaml (infrastructure as code), not by hand in the console.
+
+THEN create these files:
+- frontend/index.html: one page, all CSS and JS inline, mobile-friendly, dark theme. One input per input widget. One output box per AI widget, each with a spinner, an error message and a Copy button. A "Run All" button that calls every AI widget at once, and a Reset button. Read the API address and key from frontend/config.js (window.APP_CONFIG = { apiUrl, apiKey }), which is generated at deploy time. Render AI output with marked and DOMPurify from a CDN (pinned versions): DOMPurify.sanitize(marked.parse(text)). Never use innerHTML with raw model text.
+- frontend/config.js: a placeholder with empty values. Add it to .gitignore.
+- backend/&lt;widget_name&gt;/app.py: one Python 3.13 Lambda per AI widget. Use boto3 bedrock-runtime converse with the widget's own prompt as the system prompt and the input values as the user message. Model ID from the environment variable MODEL_ID. inferenceConfig maxTokens 1024. Reject inputs longer than 4000 characters with HTTP 400. Return JSON {"text": ...}. On errors return a short JSON message, never a stack trace, and log the details. Every response includes Access-Control-Allow-Origin from the environment variable ALLOWED_ORIGIN.
+- For a chatbot widget: the browser sends the last 10 messages with each request (no database needed).
+- For a document widget: read the file in the browser, max 3 MB, and send it as a Converse document block.
+- For an image widget: stop and tell me. Image models are not offered in Malaysia, and I will decide.
+- infra/template.yaml (AWS SAM):
+  * Transform AWS::Serverless-2016-10-31. Parameter ModelId, default global.anthropic.claude-haiku-4-5-20251001-v1:0.
+  * One AWS::Serverless::Api (API Gateway REST API, stage "prod"). No Lambda Function URLs (they do not exist in ap-southeast-5) and no HttpApi.
+  * Auth: ApiKeyRequired true and AddApiKeyRequiredToCorsPreflight false (so the browser's OPTIONS check works), with a usage plan: throttling rate 2, burst 5, quota 1000 per day. The key only limits use and spend; it is NOT authentication. Let API Gateway generate the key value.
+  * CORS: allow only https://&lt;the CloudFront domain&gt;, methods POST and OPTIONS, headers Content-Type and x-api-key.
+  * Each function: Timeout 25 (API Gateway stops at 29 seconds), MemorySize 512, environment MODEL_ID and ALLOWED_ORIGIN, and an AWS::Logs::LogGroup /aws/lambda/&lt;function&gt; with RetentionInDays 14.
+  * Bedrock IAM: allow only bedrock:InvokeModel on exactly these three ARNs for the chosen model: arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/&lt;model id&gt;, arn:aws:bedrock:${AWS::Region}::foundation-model/&lt;model id without "global."&gt; and arn:aws:bedrock:::foundation-model/&lt;model id without "global."&gt;. Never use foundation-model/* or bedrock:*.
+  * Website: a private S3 bucket (Block Public Access on, encryption on), a CloudFront distribution with Origin Access Control on the S3 REST endpoint (not the s3-website endpoint), DefaultRootObject index.html, redirect HTTP to HTTPS, managed CachingOptimized policy, and a bucket policy that allows only this distribution (AWS:SourceArn).
+  * Outputs: FrontendUrl, ApiUrl, FrontendBucketName, DistributionId, ApiKeyId.
+- README.md: what the app does, the widget list and the file list.
+
+Then validate the template (install cfn-lint with pip if needed, ask me first) and fix every error. Finish with a short table: each PartyRock widget → which file and endpoint handles it. List anything you were not sure about from the screenshots.</code></pre>
+
+  <!-- STEP 4 -->
+  <h3 id="step4">Step 4 — Prompt 2: Deploy the App</h3>
+  <ol>
+    <li>Paste Prompt 2 into the same Kiro chat and send it.</li>
+    <li>When Kiro asks, type your <strong>Account ID</strong> from Step 1.</li>
+    <li>A browser tab opens for the AWS sign-in. Check the code matches, then click <strong>Allow</strong>.</li>
+    <li>Approve each command after you read it. CloudFront takes about 5–10 minutes to finish.</li>
+  </ol>
+  <div class="prompt-head"><span>Prompt 2 — Deploy</span><button class="copy-btn" data-target="prompt-deploy">📋 Copy</button></div>
+<pre><code id="prompt-deploy">You are my deployment assistant. Deploy this project to my AWS sandbox. You do every step yourself: install missing tools, set up my sign-in, run each command, read the output, fix problems and retry. I only approve commands, give you my Account ID, and click "Allow" in the browser. Follow .kiro/steering/project.md. Before each step, say in one line what you will do.
+
+0. TOOLS. Detect my operating system. Check aws --version (AWS CLI v2) and sam --version (AWS SAM CLI). Install what is missing with the official method for my OS. Ask me before anything that needs administrator or sudo rights. Show the versions.
+1. SIGN-IN. Ask me for my sandbox Account ID (12 digits, from my Active lease). Run aws sts get-caller-identity --profile sandbox. If it works and shows that Account ID, go to step 2. If it shows a different account, it is an old sandbox: do not use it. Otherwise back up ~/.aws/config (ask me first if a profile named sandbox already exists) and add:
+[sso-session sandbox]
+sso_start_url = https://eliteacademy.awsapps.com/start
+sso_region = ap-southeast-1
+sso_registration_scopes = sso:account:access
+[profile sandbox]
+sso_session = sandbox
+sso_account_id = &lt;MY ACCOUNT ID&gt;
+sso_role_name = myisb_IsbUsersPS
+region = ap-southeast-5
+output = json
+Run aws sso login --profile sandbox, tell me to click Allow in the browser, and wait. Check aws sts get-caller-identity --profile sandbox shows my Account ID. If the session expires later, run the login again and continue.
+2. MODEL CHECK. Run aws bedrock-runtime converse --profile sandbox --region ap-southeast-5 with maxTokens 20 and the message "hi" on global.anthropic.claude-haiku-4-5-20251001-v1:0. If it fails with "Model use case details have not been submitted", tell me to submit the one-time form in the Bedrock console (Model catalog → Claude Haiku 4.5), then try global.amazon.nova-2-lite-v1:0 and use it for now (set ModelId and fix the IAM ARNs). If it fails with "explicit deny", the sandbox blocks it: do not try to get around it.
+3. DEPLOY. Run sam build --template infra/template.yaml, then sam deploy --template-file .aws-sam/build/template.yaml --stack-name &lt;folder name&gt;-app --resolve-s3 --capabilities CAPABILITY_IAM --region ap-southeast-5 --profile sandbox --no-confirm-changeset --no-fail-on-empty-changeset. If it fails, read the CloudFormation stack events, explain the root cause in one sentence, fix the template and deploy again. If the stack is in ROLLBACK_COMPLETE, ask me before deleting it.
+4. WEBSITE. Read the stack outputs. Get the API key value with aws apigateway get-api-key --api-key &lt;ApiKeyId&gt; --include-value (do not print it in chat; write it straight into the file). Write frontend/config.js with apiUrl and apiKey. Upload: aws s3 sync frontend/ s3://&lt;FrontendBucketName&gt;/ --delete --cache-control no-cache. Then aws cloudfront create-invalidation --distribution-id &lt;DistributionId&gt; --paths "/*".
+5. TEST. With curl: POST to one endpoint with a short test input and the x-api-key header, and show the HTTP status and the first line of the answer. POST again without the key and show it is refused (403). Fetch FrontendUrl and show the HTTP status. Retry the website for up to 10 minutes while CloudFront is still deploying.
+6. NOTES. Write REDEPLOY.md: stack name, region, the exact commands you ran, and "to redeploy in a new sandbox, paste Prompt 2 again".
+7. REPORT. Finish with a table: Account ID, region, stack status, FrontendUrl, API test result, model used, files changed. Then tell me plainly that the API key is visible in the web page, so it only limits use; it is not a password.</code></pre>
+
+  <div class="tip"><strong>What you will see.</strong> Kiro proposes a command, you read it and click Approve. Around the middle a browser tab asks you to Allow the sign-in. At the end Kiro shows a table with your website address (<code>https://xxxx.cloudfront.net</code>).</div>
+
+  <!-- STEP 5 -->
+  <h3 id="step5">Step 5 — Test It</h3>
+  <ul class="checklist">
+    <li>The <strong>FrontendUrl</strong> opens with a padlock (HTTPS)</li>
+    <li>Fill in the inputs, click <strong>Run All</strong>, and every AI box fills in (5–15 seconds)</li>
+    <li>The Copy buttons work</li>
+    <li>Kiro's test showed the API refuses calls without the key (403)</li>
+  </ul>
+  <p>Something wrong? Tell Kiro what you saw, and ask why:</p>
+  <div class="screenshot">"Run All shows an error in the second box. Read the Lambda logs in CloudWatch, explain the cause in simple words, and propose a fix before changing anything."</div>
+  <div class="tip">Use Kiro as a study partner. Ask it to explain each error and each fix until you understand it. That is how you get better at building.</div>
+
+  <!-- STEP 6 -->
+  <h3 id="step6">Step 6 — Change and Redeploy</h3>
+  <p>Describe the change in plain words, then ask Kiro to redeploy:</p>
+  <div class="prompt-head"><span>Prompt — Change</span><button class="copy-btn" data-target="prompt-change">📋 Copy</button></div>
+<pre><code id="prompt-change">Change: [describe the change, for example "make the Run All button bigger" or "the summary widget should answer in three bullet points"].
+Make the change, then redeploy the same way as before (sam build and sam deploy if the backend or template changed; s3 sync and a CloudFront invalidation if only the frontend changed). Test it and show me the result.</code></pre>
+
+  <!-- STEP 7 -->
+  <h3 id="step7">Step 7 — Save Your Code (Recommended)</h3>
+  <p>When the lease ends, the AWS account is wiped. The code on your computer stays. Keep a copy in a <strong>private</strong> GitHub repository too.</p>
+  <div class="prompt-head"><span>Prompt — Save to GitHub</span><button class="copy-btn" data-target="prompt-github">📋 Copy</button></div>
+<pre><code id="prompt-github">Save this project to a new PRIVATE GitHub repository named after this folder. Install the GitHub CLI (gh) if it is missing. Run gh auth login with the web browser flow and tell me when to open the link. Check .gitignore covers frontend/config.js, .aws-sam/ and any file with keys. Show me git status before the first commit. Commit, create the private repo with gh repo create --private, and push. Show me the repository URL.</code></pre>
+  <p>New lease later? Open the same folder in Kiro and paste <strong>Prompt 2</strong> again. See also <a href="/tutorials/partyrock-to-aws/redeploy-sandbox.html">Redeploy After Sandbox Expires</a>.</p>
+
+  <!-- STEP 8 -->
+  <h3 id="step8">Step 8 — Clean Up When You Are Done</h3>
+  <div class="prompt-head"><span>Prompt — Delete</span><button class="copy-btn" data-target="prompt-delete">📋 Copy</button></div>
+<pre><code id="prompt-delete">Delete this project's AWS resources, and nothing else. Show me the stack name and its resources first and wait for my "yes". Then empty the FrontendBucketName bucket (a bucket must be empty before CloudFormation can delete it), run sam delete --stack-name &lt;stack&gt; --region ap-southeast-5 --profile sandbox --no-prompts, and confirm the stack is gone. Do not delete my local files.</code></pre>
+  <div class="warning">Deleting is permanent for the app's AWS resources. Your code stays on your computer and on GitHub.</div>
+
+  <!-- WHAT YOU GET -->
+  <h3 id="what-you-get">What Kiro Builds</h3>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:16px 0">
+    <div class="arch-box">🧑 Browser</div><div class="arch-arrow">→</div>
+    <div class="arch-box">CloudFront<br><span style="color:#888">HTTPS</span></div><div class="arch-arrow">→</div>
+    <div class="arch-box">S3<br><span style="color:#888">private website</span></div>
+  </div>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:16px 0">
+    <div class="arch-box">🧑 Browser</div><div class="arch-arrow">→</div>
+    <div class="arch-box">API Gateway<br><span style="color:#888">key + limits</span></div><div class="arch-arrow">→</div>
+    <div class="arch-box">Lambda<br><span style="color:#888">one per widget</span></div><div class="arch-arrow">→</div>
+    <div class="arch-box">Bedrock<br><span style="color:#888">Claude Haiku 4.5</span></div>
+  </div>
+  <table>
+    <tr><th>Choice</th><th>Why</th></tr>
+    <tr><td>Everything in <code>infra/template.yaml</code></td><td>A new sandbox gets the same app from one command. Nothing is clicked by hand.</td></tr>
+    <tr><td>Private S3 + CloudFront with OAC</td><td>HTTPS, and nobody can read the bucket directly.</td></tr>
+    <tr><td>API Gateway REST API</td><td>Lambda Function URLs do not exist in Malaysia. REST API gives usage limits.</td></tr>
+    <tr><td>Usage plan (2 requests/s, 1000/day)</td><td>Caps how much a stranger can spend. The key is visible in the page, so it is not a password.</td></tr>
+    <tr><td>Bedrock permission for one model only</td><td>Least privilege: the function can call only the model it uses.</td></tr>
+    <tr><td>DOMPurify on AI output</td><td>Stops harmful HTML in a model answer from running in the page.</td></tr>
+    <tr><td>Log retention 14 days, input limit 4000 chars</td><td>Keeps logs and cost small.</td></tr>
+  </table>
+  <div class="tip">Only certain people should use your app? Ask Kiro: "Add a Cognito user pool sign-in to the website and a Cognito authorizer to the API, then redeploy." That is real authentication.</div>
+  <div class="warning">Using your own AWS account instead of a sandbox? Create an AWS Budget of $5–10 with email alerts first (Billing and Cost Management → Budgets). In Prompt 2, ask Kiro to sign you in with <code>aws configure sso</code> or <code>aws login</code> for your account, and keep the same profile name <code>sandbox</code> or change it everywhere.</div>
+
+  <!-- TROUBLESHOOTING -->
+  <h3 id="troubleshooting">🛠 Troubleshooting</h3>
+  <table>
+    <tr><th>What you see</th><th>Why</th><th>Tell Kiro</th></tr>
+    <tr><td><em>explicit deny in a service control policy</em></td><td>Wrong region, a blocked model, or an old sandbox account</td><td>"Check my profile uses my current Account ID and region ap-southeast-5."</td></tr>
+    <tr><td><em>Model use case details have not been submitted</em></td><td>New account, Anthropic form not done</td><td>Submit the form in Bedrock → Model catalog, wait up to 15 minutes. Meanwhile: "Use Nova 2 Lite for now."</td></tr>
+    <tr><td><em>The SSO session … has expired</em></td><td>Your sign-in ended</td><td>"Run aws sso login --profile sandbox again and continue."</td></tr>
+    <tr><td>Website shows <em>AccessDenied</em> XML</td><td>CloudFront still deploying, or the files are not uploaded</td><td>"Check the S3 upload and the OAC bucket policy, then invalidate."</td></tr>
+    <tr><td>Browser console: <em>blocked by CORS policy</em></td><td>The allowed origin does not match the CloudFront domain</td><td>"Fix ALLOWED_ORIGIN and the API CORS to my CloudFront domain, then redeploy."</td></tr>
+    <tr><td>API returns 403</td><td>Missing or wrong key in <code>config.js</code></td><td>"Regenerate frontend/config.js from the stack outputs and upload it."</td></tr>
+    <tr><td>API returns 429</td><td>Usage plan limit reached</td><td>Wait a moment. Raise the limit only if you need to.</td></tr>
+    <tr><td>API returns 504 after ~29 s</td><td>The model answer took too long</td><td>"Lower maxTokens or shorten the prompt for this widget."</td></tr>
+    <tr><td>Stack is in <em>ROLLBACK_COMPLETE</em></td><td>The first deploy failed half-way</td><td>"Show me the failed events, then delete the stack and deploy again."</td></tr>
+    <tr><td>Lease shows <strong>Frozen</strong></td><td>Budget or time limit reached</td><td>Tell your coach. Do not keep retrying.</td></tr>
+  </table>
+  <p>More help: <a href="/guides/troubleshooting-with-kiro.html">Troubleshooting with Kiro</a>.</p>
+  <p style="color:#666;font-size:12px">Last verified: 2026-12. Region ap-southeast-5, model Claude Haiku 4.5. Sandbox details can change; check with your coach.</p>
+
+  <div class="nav-btns">
+    <a href="/tutorials/index.html" class="btn btn-outline">← All Tutorials</a>
+    <a href="#before" class="btn btn-outline">Back to Top ↑</a>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var el = document.getElementById(btn.getAttribute('data-target'));
+    var text = el.innerText;
+    var done = function () { var t = btn.textContent; btn.textContent = '✅ Copied'; setTimeout(function () { btn.textContent = t; }, 1500); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done);
+    } else {
+      var r = document.createRange(); r.selectNodeContents(el);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      document.execCommand('copy'); s.removeAllRanges(); done();
+    }
+  });
+});
+</script>
+</body>
+</html>
