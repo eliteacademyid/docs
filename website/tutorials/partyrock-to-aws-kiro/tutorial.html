@@ -169,6 +169,7 @@
   <a href="/tutorials/index.html" class="logo">🤖 Deploy with Kiro</a>
   <span class="nav-section">Steps</span>
   <a href="#before">Before you start</a>
+  <a href="#step0">0. Set up your computer</a>
   <a href="#step1">1. Open your sandbox</a>
   <a href="#step2">2. Make a project folder</a>
   <a href="#step3">3. Build the app</a>
@@ -186,11 +187,12 @@
   <div class="step-header">
     <div class="step-badge">🤖</div>
     <h2>PartyRock → AWS, Fully with Kiro</h2>
-    <span class="time-badge">⏱ ~30–45 min</span>
+    <span class="time-badge">⏱ ~40–60 min</span>
   </div>
-  <p style="color:#aaa;font-size:15px">The short path. You copy <strong style="color:#fff">two prompts</strong> into Kiro. Kiro writes the code, installs the tools, signs you in, deploys to AWS and tests the app. You read each command and click <strong style="color:#fff">Approve</strong>. You never type a terminal command yourself.</p>
+  <p style="color:#aaa;font-size:15px">The short path. You copy <strong style="color:#fff">three prompts</strong> into Kiro. Kiro installs the tools on your computer, writes the code, signs you in, deploys to AWS and tests the app. You read each command and click <strong style="color:#fff">Approve</strong>. You never type a terminal command yourself.</p>
 
   <div class="cards">
+    <div class="card"><div class="icon">🧰</div><h4>Prompt 0: Set up</h4><p>Installs AWS CLI, SAM CLI, Git</p></div>
     <div class="card"><div class="icon">🧩</div><h4>Prompt 1: Build</h4><p>PartyRock screenshots → app code</p></div>
     <div class="card"><div class="icon">🚀</div><h4>Prompt 2: Deploy</h4><p>Code → live HTTPS website</p></div>
     <div class="card"><div class="icon">✅</div><h4>You</h4><p>Approve commands, click Allow</p></div>
@@ -206,6 +208,36 @@
     <li>You have screenshots of your PartyRock app and of each widget's ✏ edit panel</li>
   </ul>
   <div class="warning"><strong>Approve with care.</strong> Kiro runs commands with your sandbox permissions. Keep Kiro in <strong>Supervised</strong> mode and read each command before you click Approve. Never paste access keys, passwords or tokens into the chat. Kiro usage spends your Kiro credits.</div>
+
+  <!-- STEP 0 -->
+  <h3 id="step0">Step 0 — Prompt 0: Set Up Your Computer</h3>
+  <p>Kiro needs four free tools on your computer: <strong>AWS CLI</strong>, <strong>AWS SAM CLI</strong>, <strong>Git</strong> and <strong>GitHub CLI</strong>. You do not need Python, Node or Docker. Kiro checks what is missing and installs it.</p>
+  <ol>
+    <li>Open any folder in Kiro (Step 2 below works too) and open the Kiro chat.</li>
+    <li>Paste Prompt 0 and send it. Approve each install after you read it.</li>
+    <li>Windows asks "Do you want to allow this app to make changes?" → click <strong>Yes</strong>. Mac asks for your computer password → type it yourself in the Kiro terminal.</li>
+    <li>When Kiro says so, <strong>close and reopen Kiro</strong>, so it can find the new tools. Then send: <em>"Check the tools again."</em></li>
+  </ol>
+  <div class="prompt-head"><span>Prompt 0 — Set up my computer</span><button class="copy-btn" data-target="prompt-setup">📋 Copy</button></div>
+<pre><code id="prompt-setup">Set up my computer for AWS deployment. Detect my operating system and CPU (Intel/AMD or Apple Silicon/ARM). Check each tool: aws --version (AWS CLI v2), sam --version (AWS SAM CLI), git --version, gh --version.
+Install only what is missing, with the official method:
+- Windows: winget install -e --id Amazon.AWSCLI / Amazon.SAM-CLI / Git.Git / GitHub.cli. If winget is missing, download the official installers and tell me to double-click them.
+- macOS: if Homebrew is installed, brew install awscli aws-sam-cli git gh. If not, download the official .pkg files for AWS CLI and SAM CLI (the right one for my CPU) and tell me to double-click them; for git run xcode-select --install; for gh use the .pkg from cli.github.com.
+- Linux: the official AWS CLI and SAM CLI zip installers, and git and gh from my package manager.
+Before any step that needs administrator or sudo rights, tell me what it does and wait. Never ask me to type my password into the chat; I type it in the terminal myself.
+If a tool is installed but not found, PATH is not refreshed yet: tell me to close and reopen Kiro, then check again.
+If git has no name or email yet, ask me for them and set git config --global user.name and user.email.
+Finish with a table: tool, version, OK or problem. Do not run any AWS command that needs a sign-in yet.</code></pre>
+  <details style="margin:12px 0;color:#ccc"><summary style="cursor:pointer;color:#c8f135">Install by hand instead (official links)</summary>
+  <table>
+    <tr><th>Tool</th><th>Windows</th><th>macOS</th></tr>
+    <tr><td>AWS CLI v2</td><td><a href="https://awscli.amazonaws.com/AWSCLIV2.msi">AWSCLIV2.msi</a></td><td><a href="https://awscli.amazonaws.com/AWSCLIV2.pkg">AWSCLIV2.pkg</a></td></tr>
+    <tr><td>AWS SAM CLI</td><td><a href="https://github.com/aws/aws-sam-cli/releases/latest/download/AWS_SAM_CLI_64_PY3.msi">AWS_SAM_CLI_64_PY3.msi</a></td><td><a href="https://github.com/aws/aws-sam-cli/releases/latest/download/aws-sam-cli-macos-arm64.pkg">Apple Silicon</a> · <a href="https://github.com/aws/aws-sam-cli/releases/latest/download/aws-sam-cli-macos-x86_64.pkg">Intel</a></td></tr>
+    <tr><td>Git</td><td><a href="https://git-scm.com/downloads" target="_blank" rel="noopener">git-scm.com</a></td><td><code>xcode-select --install</code></td></tr>
+    <tr><td>GitHub CLI</td><td colspan="2"><a href="https://cli.github.com/" target="_blank" rel="noopener">cli.github.com</a></td></tr>
+  </table>
+  <p>Linux: follow the <a href="https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html" target="_blank" rel="noopener">AWS CLI</a> and <a href="https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html" target="_blank" rel="noopener">SAM CLI</a> install pages. After installing, close and reopen Kiro.</p>
+  </details>
 
   <!-- STEP 1 -->
   <h3 id="step1">Step 1 — Open Your Sandbox and Copy the Account ID</h3>
@@ -247,7 +279,7 @@ FIRST create .kiro/steering/project.md with these rules, so every later chat fol
 THEN create these files:
 - frontend/index.html: one page, all CSS and JS inline, mobile-friendly, dark theme. One input per input widget. One output box per AI widget, each with a spinner, an error message and a Copy button. A "Run All" button that calls every AI widget at once, and a Reset button. Read the API address and key from frontend/config.js (window.APP_CONFIG = { apiUrl, apiKey }), which is generated at deploy time. Render AI output with marked and DOMPurify from a CDN (pinned versions): DOMPurify.sanitize(marked.parse(text)). Never use innerHTML with raw model text.
 - frontend/config.js: a placeholder with empty values. Add it to .gitignore.
-- backend/&lt;widget_name&gt;/app.py: one Python 3.13 Lambda per AI widget. Use boto3 bedrock-runtime converse with the widget's own prompt as the system prompt and the input values as the user message. Model ID from the environment variable MODEL_ID. inferenceConfig maxTokens 1024. Reject inputs longer than 4000 characters with HTTP 400. Return JSON {"text": ...}. On errors return a short JSON message, never a stack trace, and log the details. Every response includes Access-Control-Allow-Origin from the environment variable ALLOWED_ORIGIN.
+- backend/&lt;widget_name&gt;/app.py: one Python 3.13 Lambda per AI widget, a single file that uses only the Python standard library and boto3 (boto3 is already in the Lambda runtime). No requirements.txt, so the app deploys without Python or Docker on my computer. Use boto3 bedrock-runtime converse with the widget's own prompt as the system prompt and the input values as the user message. Model ID from the environment variable MODEL_ID. inferenceConfig maxTokens 1024. Reject inputs longer than 4000 characters with HTTP 400. Return JSON {"text": ...}. On errors return a short JSON message, never a stack trace, and log the details. Every response includes Access-Control-Allow-Origin from the environment variable ALLOWED_ORIGIN.
 - For a chatbot widget: the browser sends the last 10 messages with each request (no database needed).
 - For a document widget: read the file in the browser, max 3 MB, and send it as a Converse document block.
 - For an image widget: stop and tell me. Image models are not offered in Malaysia, and I will decide.
@@ -262,7 +294,7 @@ THEN create these files:
   * Outputs: FrontendUrl, ApiUrl, FrontendBucketName, DistributionId, ApiKeyId.
 - README.md: what the app does, the widget list and the file list.
 
-Then validate the template (install cfn-lint with pip if needed, ask me first) and fix every error. Finish with a short table: each PartyRock widget → which file and endpoint handles it. List anything you were not sure about from the screenshots.</code></pre>
+Do not install anything for this step; the template is checked with sam validate --lint in the deploy step. Finish with a short table: each PartyRock widget → which file and endpoint handles it. List anything you were not sure about from the screenshots.</code></pre>
 
   <!-- STEP 4 -->
   <h3 id="step4">Step 4 — Prompt 2: Deploy the App</h3>
@@ -275,7 +307,7 @@ Then validate the template (install cfn-lint with pip if needed, ask me first) a
   <div class="prompt-head"><span>Prompt 2 — Deploy</span><button class="copy-btn" data-target="prompt-deploy">📋 Copy</button></div>
 <pre><code id="prompt-deploy">You are my deployment assistant. Deploy this project to my AWS sandbox. You do every step yourself: install missing tools, set up my sign-in, run each command, read the output, fix problems and retry. I only approve commands, give you my Account ID, and click "Allow" in the browser. Follow .kiro/steering/project.md. Before each step, say in one line what you will do.
 
-0. TOOLS. Detect my operating system. Check aws --version (AWS CLI v2) and sam --version (AWS SAM CLI). Install what is missing with the official method for my OS. Ask me before anything that needs administrator or sudo rights. Show the versions.
+0. TOOLS. Check aws --version and sam --version. If one is missing, stop and tell me to run Prompt 0 (set up my computer) first.
 1. SIGN-IN. Ask me for my sandbox Account ID (12 digits, from my Active lease). Run aws sts get-caller-identity --profile sandbox. If it works and shows that Account ID, go to step 2. If it shows a different account, it is an old sandbox: do not use it. Otherwise back up ~/.aws/config (ask me first if a profile named sandbox already exists) and add:
 [sso-session sandbox]
 sso_start_url = https://eliteacademy.awsapps.com/start
@@ -289,7 +321,7 @@ region = ap-southeast-5
 output = json
 Run aws sso login --profile sandbox, tell me to click Allow in the browser, and wait. Check aws sts get-caller-identity --profile sandbox shows my Account ID. If the session expires later, run the login again and continue.
 2. MODEL CHECK. Run aws bedrock-runtime converse --profile sandbox --region ap-southeast-5 with maxTokens 20 and the message "hi" on global.anthropic.claude-haiku-4-5-20251001-v1:0. If it fails with "Model use case details have not been submitted", tell me to submit the one-time form in the Bedrock console (Model catalog → Claude Haiku 4.5), then try global.amazon.nova-2-lite-v1:0 and use it for now (set ModelId and fix the IAM ARNs). If it fails with "explicit deny", the sandbox blocks it: do not try to get around it.
-3. DEPLOY. Run sam build --template infra/template.yaml, then sam deploy --template-file .aws-sam/build/template.yaml --stack-name &lt;folder name&gt;-app --resolve-s3 --capabilities CAPABILITY_IAM --region ap-southeast-5 --profile sandbox --no-confirm-changeset --no-fail-on-empty-changeset. If it fails, read the CloudFormation stack events, explain the root cause in one sentence, fix the template and deploy again. If the stack is in ROLLBACK_COMPLETE, ask me before deleting it.
+3. DEPLOY. Run sam validate --lint --template infra/template.yaml and fix every error. Do NOT run sam build: the functions have no extra packages, and sam build would need Python 3.13 on my computer. Run sam deploy --template-file infra/template.yaml --stack-name &lt;folder name&gt;-app --resolve-s3 --capabilities CAPABILITY_IAM --region ap-southeast-5 --profile sandbox --no-confirm-changeset --no-fail-on-empty-changeset. If it fails, read the CloudFormation stack events, explain the root cause in one sentence, fix the template and deploy again. If the stack is in ROLLBACK_COMPLETE, ask me before deleting it.
 4. WEBSITE. Read the stack outputs. Get the API key value with aws apigateway get-api-key --api-key &lt;ApiKeyId&gt; --include-value (do not print it in chat; write it straight into the file). Write frontend/config.js with apiUrl and apiKey. Upload: aws s3 sync frontend/ s3://&lt;FrontendBucketName&gt;/ --delete --cache-control no-cache. Then aws cloudfront create-invalidation --distribution-id &lt;DistributionId&gt; --paths "/*".
 5. TEST. With curl: POST to one endpoint with a short test input and the x-api-key header, and show the HTTP status and the first line of the answer. POST again without the key and show it is refused (403). Fetch FrontendUrl and show the HTTP status. Retry the website for up to 10 minutes while CloudFront is still deploying.
 6. NOTES. Write REDEPLOY.md: stack name, region, the exact commands you ran, and "to redeploy in a new sandbox, paste Prompt 2 again".
@@ -314,13 +346,13 @@ Run aws sso login --profile sandbox, tell me to click Allow in the browser, and 
   <p>Describe the change in plain words, then ask Kiro to redeploy:</p>
   <div class="prompt-head"><span>Prompt — Change</span><button class="copy-btn" data-target="prompt-change">📋 Copy</button></div>
 <pre><code id="prompt-change">Change: [describe the change, for example "make the Run All button bigger" or "the summary widget should answer in three bullet points"].
-Make the change, then redeploy the same way as before (sam build and sam deploy if the backend or template changed; s3 sync and a CloudFront invalidation if only the frontend changed). Test it and show me the result.</code></pre>
+Make the change, then redeploy the same way as before (sam validate --lint and sam deploy, no sam build, if the backend or template changed; s3 sync and a CloudFront invalidation if only the frontend changed). Test it and show me the result.</code></pre>
 
   <!-- STEP 7 -->
   <h3 id="step7">Step 7 — Save Your Code (Recommended)</h3>
   <p>When the lease ends, the AWS account is wiped. The code on your computer stays. Keep a copy in a <strong>private</strong> GitHub repository too.</p>
   <div class="prompt-head"><span>Prompt — Save to GitHub</span><button class="copy-btn" data-target="prompt-github">📋 Copy</button></div>
-<pre><code id="prompt-github">Save this project to a new PRIVATE GitHub repository named after this folder. Install the GitHub CLI (gh) if it is missing. Run gh auth login with the web browser flow and tell me when to open the link. Check .gitignore covers frontend/config.js, .aws-sam/ and any file with keys. Show me git status before the first commit. Commit, create the private repo with gh repo create --private, and push. Show me the repository URL.</code></pre>
+<pre><code id="prompt-github">Save this project to a new PRIVATE GitHub repository named after this folder. Check git and gh are installed (if not, run the Prompt 0 steps for them). Run gh auth login with the web browser flow and tell me when to open the link. Check .gitignore covers frontend/config.js, .aws-sam/ and any file with keys. Show me git status before the first commit. Commit, create the private repo with gh repo create --private, and push. Show me the repository URL.</code></pre>
   <p>New lease later? Open the same folder in Kiro and paste <strong>Prompt 2</strong> again. See also <a href="/tutorials/partyrock-to-aws/redeploy-sandbox.html">Redeploy After Sandbox Expires</a>.</p>
 
   <!-- STEP 8 -->
@@ -367,6 +399,9 @@ Make the change, then redeploy the same way as before (sam build and sam deploy 
     <tr><td>API returns 403</td><td>Missing or wrong key in <code>config.js</code></td><td>"Regenerate frontend/config.js from the stack outputs and upload it."</td></tr>
     <tr><td>API returns 429</td><td>Usage plan limit reached</td><td>Wait a moment. Raise the limit only if you need to.</td></tr>
     <tr><td>API returns 504 after ~29 s</td><td>The model answer took too long</td><td>"Lower maxTokens or shorten the prompt for this widget."</td></tr>
+    <tr><td><em>'aws' is not recognized</em> / <em>command not found</em></td><td>The tool was just installed and Kiro has the old PATH</td><td>Close and reopen Kiro, then: "Check the tools again."</td></tr>
+    <tr><td><em>Binary validation failed for python</em></td><td><code>sam build</code> was run and Python 3.13 is not installed</td><td>"Do not run sam build. Deploy with sam deploy --template-file infra/template.yaml."</td></tr>
+    <tr><td>winget not found (Windows)</td><td>Old Windows without App Installer</td><td>Use the hand-install links in Step 0.</td></tr>
     <tr><td>Stack is in <em>ROLLBACK_COMPLETE</em></td><td>The first deploy failed half-way</td><td>"Show me the failed events, then delete the stack and deploy again."</td></tr>
     <tr><td>Lease shows <strong>Frozen</strong></td><td>Budget or time limit reached</td><td>Tell your coach. Do not keep retrying.</td></tr>
   </table>
