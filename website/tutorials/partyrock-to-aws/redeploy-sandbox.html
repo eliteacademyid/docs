@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="How to redeploy your app to a new sandbox account after your AWS Innovation Sandbox lease expires.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔁</text></svg>">
+  <title>Redeploy After Sandbox Expiry</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f0f0f; color: #e0e0e0; line-height: 1.7; }
+    a { color: #c8f135; }
+    @media print {
+      body { background: #fff; color: #111; font-size: 12px; }
+      nav, .progress-bar-wrap, .hero-btns, .nav-btns, .how-to-use,
+      .add-widget-btn, .copy-big-btn, .copy-btn, .btn, #widgetsContainer,
+      .page-cols > div:last-child { display: none !important; }
+      .page { display: block !important; max-width: 100%; padding: 0; }
+      .page:not(.active) { display: none !important; }
+      h2 { color: #111; font-size: 18px; }
+      h3 { color: #333; }
+      .tip, .warning { border-left: 3px solid #333; background: #f5f5f5; color: #333; }
+      .tip::before { content: "Tip: "; }
+      .warning::before { content: "Important: "; }
+      .screenshot { border: 1px dashed #999; background: #f9f9f9; color: #555; }
+      .screenshot::before { content: "Screenshot: "; }
+      table { border-collapse: collapse; width: 100%; }
+      th { background: #333; color: #fff; }
+      td, th { border: 1px solid #ccc; padding: 6px 8px; }
+      code { background: #f0f0f0; border: 1px solid #ddd; }
+      pre { background: #f5f5f5; border: 1px solid #ddd; white-space: pre-wrap; }
+      .checklist li::before { content: "☐  "; }
+      a { color: #333; text-decoration: underline; }
+    }
+
+    /* GLOBAL HEADER */
+    .global-header { background: #1a1a1a; border-bottom: 1px solid #2a2a2a; padding: 0 24px; position: fixed; top: 0; left: 0; right: 0; z-index: 200; }
+    .global-header .inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; height: 50px; gap: 32px; }
+    .global-header .logo { color: #c8f135; font-weight: 700; font-size: 16px; text-decoration: none; }
+    .global-header .links { display: flex; gap: 4px; }
+    .global-header .links a { color: #aaa; text-decoration: none; padding: 6px 12px; border-radius: 6px; font-size: 13px; transition: color 0.2s, background 0.2s; }
+    .global-header .links a:hover { color: #fff; background: #2a2a2a; }
+    .global-header .links a.active { color: #c8f135; }
+
+    /* NAV - Left Sidebar */
+    nav { background: #1a1a1a; border-right: 1px solid #2a2a2a; padding: 16px 0; position: fixed; top: 50px; left: 0; z-index: 100; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; width: 220px; height: calc(100vh - 50px); }
+    nav a { color: #aaa; text-decoration: none; padding: 8px 16px; font-size: 13px; white-space: nowrap; border-left: 3px solid transparent; transition: color 0.2s, background 0.2s; display: block; }
+    nav a:hover, nav a.active { color: #c8f135; background: #1a2208; border-left-color: #c8f135; }
+    nav .logo { color: #c8f135; font-weight: 700; font-size: 15px; margin: 0 0 12px; padding: 8px 16px; border-left: none !important; border-bottom: 1px solid #2a2a2a; }
+    nav .nav-section { color: #555; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 12px 16px 4px; }
+
+    /* Main content offset */
+    body { padding-left: 220px; padding-top: 50px; }
+
+    @media (max-width: 900px) {
+      .global-header { position: sticky; }
+      nav { position: relative; width: 100%; height: auto; top: 0; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid #2a2a2a; overflow-x: auto; overflow-y: hidden; }
+      nav a { padding: 10px 12px; border-left: none; border-bottom: 2px solid transparent; }
+      nav a:hover, nav a.active { border-left-color: transparent; border-bottom-color: #c8f135; }
+      nav .logo { margin: 0; border-bottom: none; }
+      nav .nav-section { display: none; }
+      body { padding-left: 0; padding-top: 0; }
+    }
+
+    /* HERO */
+    .hero { background: linear-gradient(135deg, #1a2208 0%, #0f0f0f 60%); padding: 80px 24px; text-align: center; border-bottom: 1px solid #2a2a2a; }
+    .hero h1 { font-size: clamp(28px, 5vw, 52px); font-weight: 800; color: #fff; margin-bottom: 16px; }
+    .hero h1 span { color: #c8f135; }
+    .hero p { font-size: 18px; color: #aaa; max-width: 600px; margin: 0 auto 32px; }
+    .hero-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn { padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; border: none; }
+    .btn-primary { background: #c8f135; color: #0f0f0f; }
+    .btn-outline { background: transparent; color: #c8f135; border: 1px solid #c8f135; }
+
+    /* LAYOUT */
+    .page { display: none; max-width: 860px; margin: 0 auto; padding: 48px 32px 80px; }
+    .page.active { display: block; }
+
+    /* STEPS */
+    h2 { font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    h3 { font-size: 18px; font-weight: 600; color: #c8f135; margin: 32px 0 12px; }
+    p { color: #ccc; margin-bottom: 16px; }
+    ul, ol { padding-left: 24px; color: #ccc; margin-bottom: 16px; }
+    li { margin-bottom: 8px; }
+
+    .step-badge { display: inline-block; background: #c8f135; color: #0f0f0f; border-radius: 50%; width: 32px; height: 32px; line-height: 32px; text-align: center; font-weight: 800; font-size: 14px; margin-right: 10px; }
+    .step-header { display: flex; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #2a2a2a; }
+    .step-header h2 { margin: 0; }
+    .time-badge { margin-left: auto; background: #1a2208; color: #c8f135; border: 1px solid #4a6a10; border-radius: 20px; padding: 4px 12px; font-size: 12px; white-space: nowrap; }
+
+    /* SCREENSHOT BOX */
+    .screenshot { background: #111; border: 1px dashed #444; border-radius: 8px; padding: 16px; margin: 16px 0; font-size: 13px; color: #888; }
+    .screenshot::before { content: "📸 Screenshot: "; color: #c8f135; font-weight: 600; }
+
+    /* WARNING / TIP / IMPORTANT */
+    .tip { background: #1a2208; border-left: 3px solid #c8f135; border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 16px 0; font-size: 14px; color: #ccc; }
+    .tip::before { content: "💡 Tip: "; color: #c8f135; font-weight: 600; }
+    .warning { background: #2a1a08; border-left: 3px solid #f5a623; border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 16px 0; font-size: 14px; color: #ccc; }
+    .warning::before { content: "⚠️ Important: "; color: #f5a623; font-weight: 600; }
+
+    /* CODE */
+    code { background: #1a1a1a; border: 1px solid #333; border-radius: 4px; padding: 2px 6px; font-size: 13px; color: #c8f135; font-family: monospace; }
+    pre { background: #111; border: 1px solid #2a2a2a; border-radius: 8px; padding: 16px; overflow-x: auto; margin: 16px 0; }
+    pre code { background: none; border: none; padding: 0; color: #e0e0e0; }
+
+    /* TABLE */
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+    th { background: #1a2208; color: #c8f135; padding: 10px 12px; text-align: left; }
+    td { padding: 10px 12px; border-bottom: 1px solid #2a2a2a; color: #ccc; }
+    tr:hover td { background: #1a1a1a; }
+
+    /* CHECKLIST */
+    .checklist { list-style: none; padding: 0; background: #1a1a1a; border-radius: 8px; padding: 16px; margin: 16px 0; }
+    .checklist li { padding: 6px 0; border-bottom: 1px solid #2a2a2a; display: flex; align-items: center; gap: 10px; }
+    .checklist li:last-child { border-bottom: none; }
+    .checklist li::before { content: "☐"; color: #c8f135; font-size: 16px; }
+
+    /* NAV BUTTONS */
+    .nav-btns { display: flex; justify-content: space-between; margin-top: 48px; padding-top: 24px; border-top: 1px solid #2a2a2a; }
+
+    /* OVERVIEW CARDS */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 24px 0; }
+    .card { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 10px; padding: 16px; }
+    .card .icon { font-size: 24px; margin-bottom: 8px; }
+    .card h4 { font-size: 14px; color: #fff; margin-bottom: 4px; }
+    .card p { font-size: 12px; color: #888; margin: 0; }
+
+    /* ARCHITECTURE DIAGRAM */
+    .arch-box { background: #111; border: 1px solid #333; border-radius: 8px; padding: 10px 14px; font-size: 12.5px; color: #fff; text-align: center; min-width: 110px; line-height: 1.5; }
+    .arch-arrow { color: #555; font-size: 18px; padding: 0 6px; flex-shrink: 0; }
+    @media (max-width: 640px) { .arch-arrow { transform: rotate(90deg); } }
+
+    .steps-list { list-style: none; padding: 0; }
+    .steps-list li { display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 1px solid #2a2a2a; cursor: pointer; border-radius: 8px; transition: background 0.2s; }
+    .steps-list li:hover { background: #1a1a1a; }
+    .steps-list li .num { background: #c8f135; color: #0f0f0f; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+    .steps-list li .info { flex: 1; }
+    .steps-list li .info strong { display: block; color: #fff; font-size: 14px; }
+    .steps-list li .info span { font-size: 12px; color: #888; }
+    .steps-list li .arrow { color: #555; }
+  
+    /* redeploy page additions */
+    html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+    h3[id] { scroll-margin-top: 70px; }
+    .cards { display: grid; gap: 12px; margin: 16px 0; }
+    pre code { font-size: 13px; line-height: 1.55; white-space: pre; }
+    td code, li code { word-break: break-word; }
+    table { display: block; overflow-x: auto; }
+    @media (max-width: 900px) { body { padding-left: 0; } nav { display: none; } }
+</style>
+</head>
+<body>
+<header class="global-header">
+  <div class="inner">
+    <a href="/" class="logo">📚 Elite Academy Docs</a>
+    <div class="links">
+      <a href="/tutorials/partyrock-to-aws/tutorial.html" class="active">Tutorials</a>
+      <a href="/guides/index.html">Guides</a>
+    </div>
+  </div>
+</header>
+<nav>
+  <a href="/tutorials/partyrock-to-aws/tutorial.html" class="logo">📚 PartyRock → AWS</a>
+  <span class="nav-section">Redeploy Guide</span>
+  <a href="#what-happens">What happens at expiry</a>
+  <a href="#step1">1. New account</a>
+  <a href="#step2">2. Bedrock check</a>
+  <a href="#step3">3. Deploy with Kiro</a>
+  <a href="#github-actions">&nbsp;&nbsp;↳ Optional: GitHub Actions</a>
+  <a href="#step4">4. Update frontend</a>
+  <a href="#step5">5. Data and extras</a>
+  <a href="#step6">6. Verify</a>
+  <a href="#troubleshooting" style="color:#f5a623">🛠 Troubleshooting</a>
+</nav>
+<div class="page active" id="page-redeploy">
+
+  <div class="step-header">
+    <div class="step-badge">🔁</div>
+    <h2>Redeploy Your App After Your Sandbox Expires</h2>
+    <span class="time-badge">⏱ ~20–30 min</span>
+  </div>
+  <p style="color:#aaa;font-size:15px">Your sandbox lease ended, or your team got a <strong style="color:#fff">new sandbox account</strong>, and your app stopped working. Nothing is wrong with your code. This guide gets the same app running again in the new account.</p>
+
+  <div class="tip">Your app is just code. The code lives on GitHub and was never deleted, so a redeploy is a copy-and-run exercise. Most teams are live again in about 20 minutes.</div>
+
+  <h3 id="what-happens">What Happens When a Sandbox Lease Ends</h3>
+  <p>When a lease ends, the sandbox account is wiped clean and returned to the pool. A new lease gives you an AWS account that is almost always <strong style="color:#fff">a different one</strong> (a new Account ID), with nothing in it.</p>
+  <table>
+    <tr><th>Item</th><th>After expiry</th><th>What to do</th></tr>
+    <tr><td>Your code and workflow files on GitHub</td><td>✅ Kept</td><td>Nothing</td></tr>
+    <tr><td>Your API key value, if your app uses one (the string you chose in Step 6)</td><td>✅ Kept (it's just a string)</td><td>Reuse the same value</td></tr>
+    <tr><td>Your GitHub secrets</td><td>⚠️ Kept, but the AWS keys inside no longer work</td><td>Kiro does not need them. Replace them only for the optional GitHub Actions deploy</td></tr>
+    <tr><td>AWS Account ID</td><td>🔄 New with a new lease</td><td><a href="#step1">Step 1</a></td></tr>
+    <tr><td>Lambda, API Gateway, S3 buckets, CloudFormation stack</td><td>❌ Deleted</td><td>Redeploy (<a href="#step3">Step 3</a>)</td></tr>
+    <tr><td>IAM user <code>github-deployer</code> and its access keys</td><td>❌ Deleted</td><td>Only needed for the optional GitHub Actions deploy</td></tr>
+    <tr><td>DynamoDB tables, uploaded files, CloudWatch logs</td><td>❌ Deleted for good</td><td>Re-create and re-seed (<a href="#step5">Step 5</a>)</td></tr>
+    <tr><td>CloudFront, certificate, WAF, custom domain</td><td>❌ Deleted</td><td>Optional (<a href="#step5">Step 5</a>)</td></tr>
+    <tr><td>Your API URL and website URL</td><td>🔄 New after redeploy</td><td><a href="#step4">Step 4</a></td></tr>
+  </table>
+
+  <h3>Before You Start</h3>
+  <ul class="checklist">
+    <li>Your new sandbox lease shows <strong>Active</strong> in the Innovation Sandbox web app</li>
+    <li>Your GitHub repository still has <code>infra/template.yaml</code>, <code>backend/</code>, <code>frontend/</code> and <code>.github/workflows/deploy.yml</code></li>
+    <li>If your app uses an API key (<code>API_KEY_VALUE</code> in Step 6 of the main tutorial), you have that value, or you are happy to make up a new 20+ character string</li>
+    <li><a href="https://kiro.dev" target="_blank" rel="noopener">Kiro</a> is installed and signed in on your computer, and your project folder is open in it. Kiro installs everything else for you in Step 3</li>
+    <li>You know which region your app uses. The tutorial now uses <strong>Malaysia (<code>ap-southeast-5</code>)</strong>. Apps built earlier may still say <code>ap-southeast-1</code> inside <code>deploy.yml</code> (see the note in Step 3)</li>
+  </ul>
+
+  <!-- STEP 1 -->
+  <h3 id="step1">Step 1 — Get Into Your New Account</h3>
+  <ol>
+    <li>Open <a href="https://aws-sandbox.eliteacademy.id" target="_blank" rel="noopener">aws-sandbox.eliteacademy.id</a> → <strong>Leases</strong> → your new lease → <strong>Access Account</strong>.<br>
+        Or go straight to the sign-in portal <a href="https://eliteacademy.awsapps.com/start" target="_blank" rel="noopener">eliteacademy.awsapps.com/start</a>, enter your email, and choose the account named like <code>ETA-Sandbox-NN</code> → <strong>Management console</strong>.</li>
+    <li>Write down your <strong>Account ID</strong> (top-right corner, click your name). It is different from your old account.</li>
+    <li>Choose <strong>Asia Pacific (Malaysia)</strong> in the region menu (top-right). Sandbox accounts only allow these five regions:</li>
+  </ol>
+  <table>
+    <tr><th>Region</th><th>Code</th></tr>
+    <tr><td><strong>Malaysia (recommended, used in this tutorial)</strong></td><td><code>ap-southeast-5</code></td></tr>
+    <tr><td>Singapore</td><td><code>ap-southeast-1</code></td></tr>
+    <tr><td>Jakarta</td><td><code>ap-southeast-3</code></td></tr>
+    <tr><td>N. Virginia</td><td><code>us-east-1</code></td></tr>
+    <tr><td>Oregon</td><td><code>us-west-2</code></td></tr>
+  </table>
+  <div class="warning"><strong>Use the Account ID of your current lease, every time.</strong> A new lease usually gives you a different account. An old account that was returned to the pool is blocked by design: every call fails with <em>"explicit deny in a service control policy … p-1lb4bh9n"</em>, and nothing an administrator changes will fix it. Check the Account ID shown on your <strong>Active</strong> lease, and make sure your computer's <code>sandbox</code> profile uses that number.</div>
+  <div class="warning">Any other region fails with <em>"explicit deny in a service control policy"</em>. This is a sandbox rule, not a bug in your app.</div>
+  <div class="tip">Your console session lasts <strong>1 hour</strong>. If the page asks you to sign in again, reopen it from the sign-in portal. Nothing is lost. If the Innovation Sandbox web app says <em>"Session expired"</em>, click <strong>Login Again</strong>, or use the sign-in portal directly.</div>
+
+  <!-- STEP 2 -->
+  <h3 id="step2">Step 2 — Check That Bedrock Works</h3>
+  <ol>
+    <li>Search for <strong>Bedrock</strong> in the console, make sure you are in your region, then open <strong>Playground → Chat</strong>.</li>
+    <li>Pick a model, type <code>hi</code>, and click <strong>Run</strong>. You should get an answer.</li>
+  </ol>
+  <p>In current sandbox accounts the Anthropic models work without a separate <em>Model access</em> request. If Bedrock shows a form asking about your use case, fill it in (for example <em>"Student hackathon project"</em>) and wait for approval, which is usually instant.</p>
+
+  <h3>Model IDs That Work in a Sandbox</h3>
+  <p>Checked in a sandbox account, region Malaysia, in October 2026. Use these exact IDs in your Lambda code.</p>
+  <table>
+    <tr><th>Model</th><th>ID to use in code</th><th>Notes</th></tr>
+    <tr><td><strong>Claude Haiku 4.5</strong> (recommended)</td><td><code>global.anthropic.claude-haiku-4-5-20251001-v1:0</code></td><td>Fast and cheap. Works in Malaysia and the other four regions. A brand-new account needs the one-time Anthropic form first.</td></tr>
+    <tr><td>Claude Haiku 5.5</td><td><code>global.anthropic.claude-haiku-5-5</code></td><td>Newer, but AWS enables it per account: it may answer "not available for this account"</td></tr>
+    <tr><td>Claude Sonnet 5.5</td><td><code>global.anthropic.claude-sonnet-5-5</code></td><td>More capable, costs more per request</td></tr>
+    <tr><td>Claude Sonnet 5</td><td><code>global.anthropic.claude-sonnet-5</code></td><td>Previous Sonnet generation</td></tr>
+    <tr><td>Claude Sonnet 4.6 / 4.5</td><td><code>global.anthropic.claude-sonnet-4-6</code><br><code>global.anthropic.claude-sonnet-4-5-20250929-v1:0</code></td><td>Older Sonnet versions</td></tr>
+    <tr><td>Amazon Nova 2 Lite</td><td><code>global.amazon.nova-2-lite-v1:0</code></td><td>Low-cost alternative</td></tr>
+    <tr><td>Claude 3 Haiku, Llama 3, image-generation models</td><td>—</td><td>Not offered in Malaysia</td></tr>
+    <tr><td>Claude Opus (any version)</td><td>—</td><td>❌ Blocked in sandbox accounts</td></tr>
+  </table>
+  <div class="warning">Use the <code>global.</code> version of the ID. The plain ID <code>anthropic.claude-haiku-4-5-20251001-v1:0</code> fails with <em>"on-demand throughput isn’t supported"</em>. If your old code used the plain ID, change it in your Lambda file and in <code>template.yaml</code> before you redeploy.</div>
+  <div class="tip">Image-generation models are not available in Malaysia. If your app has an image widget, ask Kiro to call the image model in <code>us-west-2</code> (Oregon, also allowed in the sandbox) and test it in the Playground first.</div>
+  <p>If your Lambda gets an <em>AccessDenied</em> that does <strong>not</strong> mention a service control policy, your function's role is missing Bedrock permissions. Make sure its policy in <code>template.yaml</code> includes:</p>
+<pre><code>- Effect: Allow
+  Action:
+    - bedrock:InvokeModel
+    - bedrock:InvokeModelWithResponseStream
+  Resource:
+    - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.*
+    - !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/*
+    - arn:aws:bedrock:::foundation-model/*</code></pre>
+
+  <!-- STEP 3 -->
+  <h3 id="step3">Step 3 — Let Kiro Deploy Everything</h3>
+  <p>You do not run any command yourself. <strong>Copy one prompt into Kiro</strong> and Kiro does the whole job on your computer: installs the tools that are missing (AWS CLI, SAM CLI, uv), sets up your sandbox sign-in, fixes the region and models, deploys, uploads the website and tests it. The only thing you do by hand is click <strong>Allow</strong> when the browser sign-in page opens, and answer if Kiro asks for your new Account ID.</p>
+  <ol>
+    <li>Open <a href="https://kiro.dev" target="_blank" rel="noopener">Kiro</a> and open your project folder (<strong>File → Open Folder</strong>). Not installed yet? Follow <a href="/guides/kiro-login.html">Kiro Login via Elite Academy Portal</a> first.</li>
+    <li>Keep Kiro in <strong>Supervised</strong> mode, so it shows each command and waits for your <strong>Approve</strong> click.</li>
+    <li>Have your new <strong>Account ID</strong> ready (from <a href="#step1">Step 1</a>). Paste the prompt below into the Kiro chat and send it.</li>
+  </ol>
+<pre><code>You are my deployment assistant. My AWS sandbox expired and I got a NEW sandbox account. Redeploy this project there. You do EVERYTHING yourself: install missing tools, set up my sign-in, run every command, read the output, fix problems, and report. I only click "Allow" in the browser when the sign-in page opens. Never ask me to run commands.
+
+RULES (follow strictly)
+- Only touch the account that the AWS profile "sandbox" points to. Use --profile sandbox --region ap-southeast-5 (Malaysia) on every aws and sam command.
+- Never create IAM users or access keys, never print or ask for secrets, never delete anything outside this project's own stack, never run git push, never overwrite an existing AWS profile or config file without making a backup copy first.
+- Before each step, say in one line what you are about to do. If something fails, read the error, find the root cause (CloudFormation events, Lambda logs), fix it and retry. Stop and ask me only if you need a decision, my Account ID, or my sign-in.
+
+STEPS
+0. SET UP TOOLS. Detect my operating system. Check aws --version (need AWS CLI v2), sam --version (AWS SAM CLI) and uv --version. Install whatever is missing with the official method for my OS (macOS: Homebrew or the official installer; Windows: winget or the official MSI; Linux: the official installer). Ask me before anything that needs administrator or sudo rights. Show the final versions.
+1. SET UP MY SIGN-IN. FIRST ask me for my NEW sandbox Account ID (12 digits, from my Active lease in the Innovation Sandbox web app) if I did not write it above, and remember it. Then run "aws sts get-caller-identity --profile sandbox". If it works AND the Account number equals the one I gave, skip to step 2. If the profile exists but shows a DIFFERENT account, it is an old or expired sandbox: do NOT use it, tell me, and fix the profile as below. If any later call fails with "explicit deny in a service control policy" (for example p-1lb4bh9n), do NOT ask me to contact an administrator: first check that the Account ID is my current active lease, because an old account that was returned to the pool is blocked on purpose. Back up ~/.aws/config, then add these blocks (if a profile named sandbox exists, show me and ask first):
+[sso-session sandbox]
+sso_start_url = https://eliteacademy.awsapps.com/start
+sso_region = ap-southeast-1
+sso_registration_scopes = sso:account:access
+[profile sandbox]
+sso_session = sandbox
+sso_account_id = &lt;MY ACCOUNT ID&gt;
+sso_role_name = myisb_IsbUsersPS
+region = ap-southeast-5
+output = json
+Then run: aws sso login --profile sandbox . A browser opens: tell me to click Allow, then wait. Finally run aws sts get-caller-identity --profile sandbox and show the Account ID. It must equal the one I gave. If the session expires later (ExpiredToken), run the login again and continue.
+2. CONNECT THE AWS MCP SERVER (optional helper). Create or merge .kiro/settings/mcp.json in this project with a server named aws-mcp-sandbox: command uvx, timeout 100000, transport stdio, args ["mcp-proxy-for-aws@latest", "https://aws-mcp.us-east-1.api.aws/mcp", "--profile", "sandbox", "--metadata", "AWS_REGION=ap-southeast-5"]. Keep any other servers already in the file. If the server does not show up as connected, do not wait: continue with the normal aws and sam commands, and tell me I can reload MCP servers later.
+3. READ THE PROJECT. Read .github/workflows/deploy.yml and infra/template.yaml. Report the stack name, the template path, and every placeholder like __URL_*__ in frontend/index.html.
+4. FIX OLD REGION AND MODELS. Search the whole project for "ap-southeast-1" and other hard-coded regions, and for old model IDs. Change them to ap-southeast-5 in infra/template.yaml and .github/workflows/deploy.yml (also the Bedrock IAM ARNs). Use only these model IDs: global.anthropic.claude-haiku-4-5-20251001-v1:0 (recommended), global.anthropic.claude-haiku-5-5 (only if it works), global.anthropic.claude-sonnet-5-5, global.amazon.nova-2-lite-v1:0. For each model the IAM policy needs three ARNs: arn:aws:bedrock:ap-southeast-5:&lt;ACCOUNT_ID&gt;:inference-profile/&lt;id&gt;, arn:aws:bedrock:ap-southeast-5::foundation-model/&lt;base id without global.&gt;, and arn:aws:bedrock:::foundation-model/&lt;base id without global.&gt;. Show me a short summary of what you changed.
+5. CHECK THE MODELS. With aws bedrock-runtime converse in ap-southeast-5 (maxTokens 20, message "hi"), test these in order and show each result: global.anthropic.claude-haiku-4-5-20251001-v1:0, global.anthropic.claude-haiku-5-5, global.anthropic.claude-sonnet-5-5, global.amazon.nova-2-lite-v1:0. Use the FIRST one that answers as the app's default model: set it wherever the project defines its model ID (code, template environment variable, or config), so the app works today. Do not stop to ask me about this. If a model fails, quote the exact error and use this table: "Model use case details have not been submitted" = this account has not filled the Anthropic use-case form yet (tell me; I can fill it later in the Bedrock console, or you can submit it with aws bedrock put-use-case-for-model-access only after I give you the five answers: company name, website, intended users, industry, use case); "explicit deny" = the sandbox blocks that model, do not try to bypass it; "model identifier is invalid" = wrong model ID or not offered in Malaysia.
+6. BUILD AND DEPLOY. Run sam build --template infra/template.yaml, then sam deploy --stack-name &lt;stack from deploy.yml&gt; --resolve-s3 --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM --region ap-southeast-5 --profile sandbox --no-confirm-changeset --no-fail-on-empty-changeset. Do NOT use the GitHub secrets or --s3-bucket. IMPORTANT: Lambda Function URLs (FunctionUrlConfig) do not exist in ap-southeast-5. If the template uses them, replace them with an AWS::Serverless::HttpApi (CORS *) and an HttpApi event per function, keep the same URL placeholders, and tell me what you changed.
+7. WEBSITE. Read the stack outputs. Replace every __URL_*__ placeholder in frontend/index.html with the matching output URL (same logic as the workflow). If the file contains old real URLs or an old Account ID instead of placeholders, replace those too. Then upload with aws s3 sync frontend/ s3://&lt;FrontendBucketName&gt;/ --cache-control no-cache --profile sandbox --region ap-southeast-5.
+8. TEST. Call the backend URL with curl (POST, JSON body {"prompt":"Say hi in five words"}) and fetch the FrontendUrl with curl. Show the HTTP status and the first lines of each response.
+9. REPORT. Finish with a table: Account ID, region, stack status, FrontendUrl, backend URL result, default model, files you changed. List anything I must do myself (for example the Anthropic form or GitHub secrets).</code></pre>
+  <div class="tip"><strong>What you will see.</strong> Kiro proposes a command, you read it and click Approve. Around the middle a browser tab opens for the sign-in: click <strong>Allow</strong>. If Kiro asks a question, answer in the chat and it continues. At the end you get a table with your website address. Then go on to <a href="#step4">Step 4</a> and <a href="#step6">Step 6</a>.</div>
+  <div class="warning"><strong>Keep the agent on a short leash.</strong> Kiro acts with <em>your</em> sandbox permissions. Read every command before you approve it, never paste access keys or tokens into the chat, and do not let it create access keys or change IAM outside your template. Kiro usage also uses your Kiro credits.</div>
+
+  <p>When something fails, or you want to understand a result, just ask Kiro:</p>
+  <div class="screenshot">"The deployment failed. Look at the CloudFormation stack events and the Lambda logs, tell me the root cause, and propose a fix before changing anything."</div>
+  <div class="screenshot">"The sign-in expired. Run aws sso login --profile sandbox again and continue where you stopped."</div>
+
+  <div class="tip"><strong>Moving an older app to Malaysia.</strong> If your <code>deploy.yml</code> or <code>template.yaml</code> still names the Singapore region, change every occurrence to <code>ap-southeast-5</code> before you deploy. Kiro does this search for you in the prompt above. To do it yourself (from your project folder):
+<pre><code>grep -rn "ap-southeast-1" --include=*.yml --include=*.yaml --include=*.py --include=*.html .</code></pre>
+  Typical places are <code>--region</code> in the <code>sam deploy</code> step, <code>aws-region:</code> in the credentials step, and Bedrock ARNs in <code>template.yaml</code>. Singapore still works for the old app, but your models and guide steps are written for Malaysia.</div>
+  <div class="warning"><strong>Lambda Function URLs do not exist in Malaysia.</strong> If your <code>template.yaml</code> contains <code>FunctionUrlConfig</code> (older apps), <code>sam deploy</code> fails there. Replace it with an API Gateway HTTP API. Add one resource and change each function:
+<pre><code>  AppHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowHeaders: ['*']
+        AllowMethods: [POST, OPTIONS]
+
+  MyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      # ...keep everything else, but delete FunctionUrlConfig and AWS_LWA_INVOKE_MODE
+      Timeout: 25
+      Events:
+        Http:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AppHttpApi
+            Path: /my-widget
+            Method: POST
+
+Outputs:
+  MyApiUrl:
+    Value: !Sub https://${AppHttpApi}.execute-api.${AWS::Region}.amazonaws.com/my-widget</code></pre>
+  The answer now arrives all at once (no word-by-word streaming) and a request may take at most 30 seconds. The prompt above already tells Kiro to do this for you. You can also ask it: "Replace FunctionUrlConfig with an HTTP API as in the guide."</div>
+
+
+
+  <h3 id="github-actions">Optional — Automatic Deploys With GitHub Actions</h3>
+  <p>Only if you want every commit to redeploy by itself. Kiro already put your app online in Step 3, so you can skip this.</p>
+  <p><strong>B1. Create the deploy user, keys and bucket.</strong> Click the <strong>CloudShell icon</strong> (<code>&gt;_</code>) in the top bar of the AWS console, wait for the prompt, and run:</p>
+<pre><code>REGION=ap-southeast-5
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+
+aws iam create-user --user-name github-deployer
+for P in AWSCloudFormationFullAccess AWSLambda_FullAccess IAMFullAccess \
+         AmazonAPIGatewayAdministrator AmazonS3FullAccess AmazonBedrockFullAccess; do
+  aws iam attach-user-policy --user-name github-deployer \
+    --policy-arn arn:aws:iam::aws:policy/$P
+done
+
+aws iam create-access-key --user-name github-deployer \
+  --query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text
+
+aws s3 mb s3://sam-deploy-$ACCOUNT-$REGION --region $REGION</code></pre>
+  <div class="warning">The access key line prints the <strong>Secret Access Key only once</strong>. Copy both values now. Never paste them into chat, email or your code. They go only into GitHub secrets. If IAM user creation is blocked in your account, skip this option: the Kiro deployment in Step 3 does not need IAM users.</div>
+
+  <p><strong>B2. Update your GitHub secrets.</strong> First see which secrets your workflow uses (search <code>secrets.</code> in <code>deploy.yml</code> on GitHub):</p>
+<pre><code>grep -o 'secrets\.[A-Z_]*' .github/workflows/deploy.yml | sort -u</code></pre>
+  <p>In your repository open <strong>Settings → Secrets and variables → Actions</strong>. The old secrets already exist, so click the <strong>pencil icon → Update</strong> on each one (do not create duplicates):</p>
+  <table>
+    <tr><th>Secret</th><th>New value</th></tr>
+    <tr><td><code>AWS_ACCESS_KEY_ID</code></td><td>The new Access Key ID from B1</td></tr>
+    <tr><td><code>AWS_SECRET_ACCESS_KEY</code></td><td>The new Secret Access Key from B1</td></tr>
+    <tr><td><code>SAM_DEPLOY_BUCKET</code></td><td><code>sam-deploy-YOUR-ACCOUNT-ID-ap-southeast-5</code> (the bucket you just created)</td></tr>
+    <tr><td><code>AWS_REGION</code> <em>(only if your workflow uses it)</em></td><td>Your region, for example <code>ap-southeast-5</code></td></tr>
+    <tr><td><code>API_KEY_VALUE</code> <em>(only if your workflow uses it)</em></td><td><strong>Keep the same value</strong>, so your frontend key stays correct</td></tr>
+  </table>
+  <p><strong>B3. Run the workflow.</strong> GitHub → <strong>Actions</strong> → your workflow → <strong>Run workflow</strong>. Wait 3–5 minutes for every step to turn green, then open the <strong>Print URLs</strong> step and copy the <strong>API URL</strong> and <strong>Frontend URL</strong>.</p>
+
+
+  <!-- STEP 4 -->
+  <h3 id="step4">Step 4 — Check Your Frontend Points to the New Backend</h3>
+  <p>Your website talks to your backend through addresses that are different in every account. There are two cases:</p>
+  <table>
+    <tr><th>What your files look like</th><th>What to do</th></tr>
+    <tr><td><code>frontend/index.html</code> contains placeholders such as <code>__URL_MY_FUNCTION__</code>, and <code>deploy.yml</code> has <code>sed -i …</code> lines</td><td>✅ Nothing. The deployment injects the new addresses by itself every time. (Default setup.)</td></tr>
+    <tr><td><code>frontend/index.html</code> contains a real, old address (it looks like <code>https://abc123.execute-api…</code> or <code>https://abc123.lambda-url…on.aws</code>)</td><td>⚠️ Replace it with the new address, as below.</td></tr>
+  </table>
+  <p>Kiro checks this for you in Step 3. To check it yourself (from your project folder):</p>
+<pre><code>grep -n "__URL_\|__API" frontend/index.html
+grep -n "sed -i" .github/workflows/deploy.yml</code></pre>
+  <p>Find every old value that points to the previous account:</p>
+<pre><code>grep -rnE "[0-9]{12}|execute-api|lambda-url|cloudfront.net|s3-website" \
+  --include=*.html --include=*.py --include=*.yaml --include=*.yml .</code></pre>
+  <p>A 12-digit number is usually your old Account ID. <code>execute-api</code> and <code>lambda-url</code> are old backend addresses. (Some matches, like timestamps, are harmless.) Anything that points to the old account must be changed.</p>
+  <p>To replace an old address, ask Kiro, sharing <code>frontend/index.html</code>:</p>
+  <div class="screenshot">"Replace the old backend URL(s) in this file with these new ones: [paste the new URLs from the stack outputs]. Keep the API_KEY value as [your API_KEY_VALUE] if the app uses one. Then list any other old AWS URL, bucket name or account ID you find."</div>
+  <ul>
+    <li><strong>Kiro deployment (Step 3):</strong> already done. Kiro replaced the addresses and uploaded the file. Ask it: "Show me every old URL or Account ID left in the project."</li>
+    <li><strong>Optional GitHub Actions:</strong> commit the updated <code>frontend/index.html</code> to GitHub. The workflow redeploys by itself.</li>
+  </ul>
+
+  <!-- STEP 5 -->
+  <h3 id="step5">Step 5 — Restore Data and Extras (If You Use Them)</h3>
+  <table>
+    <tr><th>If your app used…</th><th>Do this</th></tr>
+    <tr><td>DynamoDB (chat history, saved results)</td><td>The table is created empty by your template. Data from the old account is gone. Re-seed it if you need sample data.</td></tr>
+    <tr><td>HTTPS with CloudFront (main tutorial Step 9)</td><td>Repeat Step 9. You get a <strong>new</strong> CloudFront domain, and any custom domain must be pointed at it again.</td></tr>
+    <tr><td>WAF, alarms, custom domain</td><td>Create them again. They do not carry over.</td></tr>
+  </table>
+  <div class="tip">Your team shares one budget per lease, and the account is frozen automatically when spending reaches the limit (for example $18 of $20). Delete anything you do not need, such as idle databases. Your lease card in the Innovation Sandbox web app shows the budget and the days left.</div>
+
+  <!-- STEP 6 -->
+  <h3 id="step6">Step 6 — Check That Everything Works</h3>
+  <ul class="checklist">
+    <li>Bedrock Playground answers with the model you chose</li>
+    <li>CloudFormation shows your stack as <strong>CREATE_COMPLETE</strong></li>
+    <li>Your new website address (<code>FrontendUrl</code>) opens in a browser</li>
+    <li><strong>Run All</strong> returns AI answers (5–10 seconds)</li>
+    <li>CloudWatch → Log groups → <code>/aws/lambda/your-function</code> shows no errors</li>
+    <li>(Optional GitHub Actions) The GitHub secrets were updated and the workflow is green</li>
+    <li>You shared the <strong>new</strong> URL with your coach or audience</li>
+  </ul>
+
+  <h3 id="troubleshooting">If Something Goes Wrong</h3>
+  <table>
+    <tr><th>What you see</th><th>Why</th><th>Fix</th></tr>
+    <tr><td><em>explicit deny in a service control policy</em></td><td>Region not allowed, or a blocked model (Opus)</td><td>Use one of the five regions in Step 1. Use a model from the table in Step 2.</td></tr>
+    <tr><td><em>The provided model identifier is invalid</em></td><td>The model is not offered in this region (for example Claude 3 Haiku or Llama 3 in Malaysia)</td><td>Use a model ID from the table in Step 2</td></tr>
+    <tr><td><em>on-demand throughput isn’t supported</em></td><td>Plain model ID used</td><td>Use the <code>global.</code> ID from Step 2</td></tr>
+    <tr><td>Lambda <em>AccessDenied … bedrock:InvokeModel</em> (no mention of a service control policy)</td><td>Function role lacks Bedrock permission</td><td>Add the policy block from Step 2 to <code>template.yaml</code></td></tr>
+    <tr><td><em>The security token included in the request is invalid</em> / <em>Credentials could not be loaded</em></td><td>GitHub still holds keys from the old account</td><td>Update the two AWS key secrets (Path B, B2). No spaces in the values.</td></tr>
+    <tr><td><em>NoSuchBucket</em> / <em>Bucket does not exist</em></td><td><code>SAM_DEPLOY_BUCKET</code> still names the old (deleted) bucket</td><td>Update the secret, or use <code>--resolve-s3</code> (what the Kiro prompt does)</td></tr>
+    <tr><td><em>BucketAlreadyExists</em></td><td>S3 names are unique worldwide</td><td>Add your Account ID to the bucket name</td></tr>
+    <tr><td><em>Stack … is in ROLLBACK_COMPLETE state and can not be updated</em></td><td>A first deploy failed half-way</td><td>CloudFormation → select the stack → <strong>Delete</strong>, wait, then deploy again</td></tr>
+    <tr><td>Website opens, but requests fail or time out</td><td>The frontend still calls an old backend address</td><td>Do Step 4</td></tr>
+    <tr><td>The page shows or calls something like <code>__URL_MY_FUNCTION__</code></td><td>The URL-injection lines did not run</td><td>Ask Kiro: "Inject the stack output URLs into frontend/index.html and upload it again." With GitHub Actions: re-run the workflow.</td></tr>
+    <tr><td><em>403 Forbidden</em> from your API (only if your app uses an API key)</td><td>The key in the frontend does not match <code>API_KEY_VALUE</code></td><td>Compare both values exactly (no spaces)</td></tr>
+    <tr><td><em>explicit deny in a service control policy</em> … <code>p-1lb4bh9n</code> (on every region and every service)</td><td>You are signed in to an OLD sandbox account that was returned to the pool, not to your current lease</td><td>Open the Innovation Sandbox web app → your <strong>Active</strong> lease → copy the Account ID. Tell Kiro: "My Account ID is 123456789012. Fix the sandbox profile so it points to this account and sign in again."</td></tr>
+    <tr><td><em>anthropic.claude-haiku-5-5 (or sonnet-5-5) is not available for this account</em></td><td>AWS enables the newest Claude models account by account. Nothing is wrong with your app</td><td>Use Claude Haiku 4.5 (or Nova 2 Lite). Ask your coach to request access from AWS if you really need the newer model</td></tr>
+    <tr><td><em>Model use case details have not been submitted for this account</em></td><td>A new account has not filled the one-time Anthropic form. Haiku 4.5 is blocked until the form is filled in the Malaysia region (it may work for a few minutes after the account is created, then stop). Amazon Nova 2 Lite keeps working</td><td>Use Nova 2 Lite for now, or open Bedrock in the console, choose a Claude model, click <em>Submit use case details</em> and complete the form (ask your coach for the company details), then wait up to 15 minutes</td></tr>
+    <tr><td>Kiro: <em>0 of 1 MCP servers initialized</em></td><td>Kiro cannot find <code>uvx</code></td><td>Install <code>uv</code>, then use the full path from <code>which uvx</code> / <code>where uvx</code> in <code>mcp.json</code></td></tr>
+    <tr><td><em>The SSO session associated with this profile has expired</em> / <em>Unable to locate credentials</em></td><td>Your terminal sign-in ended, or the profile was never created</td><td>Tell Kiro: "Run aws sso login --profile sandbox and continue" (if the profile is missing, ask Kiro to set up the sandbox sign-in from Step 3 again)</td></tr>
+    <tr><td><code>aws sts get-caller-identity</code> shows an old or unexpected account</td><td>The profile points to your previous account</td><td>Re-run <code>aws configure sso</code> and pick the new account, using the profile name <code>sandbox</code></td></tr>
+    <tr><td>Console asks you to sign in again</td><td>The 1-hour console session ended</td><td>Reopen from <code>eliteacademy.awsapps.com/start</code></td></tr>
+    <tr><td>Innovation Sandbox app says <em>Session expired</em></td><td>Login timed out (or an old tab)</td><td>Click <strong>Login Again</strong>, or use the sign-in portal</td></tr>
+    <tr><td>Everything stops, the account looks frozen</td><td>The team budget limit was reached</td><td>Tell your coach. Delete what you do not need.</td></tr>
+  </table>
+
+  <h3>Make the Next Expiry Painless</h3>
+  <ul>
+    <li><strong>Keep everything in GitHub.</strong> Templates, code and workflow files only. Never keep the only copy of something inside AWS.</li>
+    <li><strong>Note your expiry date.</strong> The Innovation Sandbox web app shows the days left. Set a reminder for 3 days before.</li>
+    <li><strong>Back up data you care about.</strong> Before expiry, for example: <code>aws dynamodb scan --table-name YOUR-TABLE &gt; backup.json</code>, then keep the file in your repository (never keep the only copy inside AWS).</li>
+    <li><strong>Write a small <code>REDEPLOY.md</code> in your repository</strong> with your stack name, region and the exact deploy commands Kiro used (ask Kiro: "Write REDEPLOY.md with the commands you ran").</li>
+    <li><strong>Need more time?</strong> Ask your coach before the lease ends. Leases can be extended while they are still active.</li>
+  </ul>
+
+  <div class="nav-btns">
+    <a href="/tutorials/partyrock-to-aws/tutorial.html#sandbox" class="btn btn-outline">← Back to the Tutorial</a>
+    <a href="#what-happens" class="btn btn-primary">Back to Top ↑</a>
+  </div>
+</div>
+
+</body>
+</html>
