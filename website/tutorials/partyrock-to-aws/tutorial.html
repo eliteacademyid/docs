@@ -445,17 +445,23 @@
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {
       "StringEquals": {
-        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-        "token.actions.githubusercontent.com:sub": "repo:YOUR_GITHUB_USERNAME/my-partyrock-app:ref:refs/heads/main"
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+      },
+      "StringLike": {
+        "token.actions.githubusercontent.com:sub": [
+          "repo:YOUR_GITHUB_USERNAME/my-partyrock-app:ref:refs/heads/main",
+          "repo:YOUR_GITHUB_USERNAME@*/my-partyrock-app@*:ref:refs/heads/main"
+        ]
       }
     }
   }]
 }</code></pre>
-  <p>The <code>sub</code> line is the important part: only the <code>main</code> branch of that one repository can use this role.</p>
+  <p>The <code>sub</code> lines are the important part: only the <code>main</code> branch of that one repository can use this role.</p>
+  <div class="warning">Keep <strong>both</strong> <code>sub</code> lines. GitHub repositories created after 15 July 2026 send a new format with numeric IDs, for example <code>repo:yourname@25896940/my-partyrock-app@1482142047:ref:refs/heads/main</code>. With only the first line, the deploy fails with <em>Not authorized to perform sts:AssumeRoleWithWebIdentity</em>.</div>
   <p><strong>2c. Give the role only the permissions it needs</strong></p>
   <ol>
     <li>On the role page → <strong>Add permissions</strong> → <strong>Create inline policy</strong> → <strong>JSON</strong></li>
-    <li>Open Kiro and ask: <em>"Generate a least-privilege IAM policy for a GitHub Actions role that deploys one AWS SAM stack named my-partyrock-app in ap-southeast-5. It needs CloudFormation, Lambda, API Gateway, S3 (the SAM artifact bucket and the frontend bucket), CloudFront, DynamoDB, WAF and creating one Lambda execution role. Scope every statement to resources whose names start with my-partyrock-app, limit iam:PassRole to that role, and do not use any FullAccess managed policy or iam:*."</em></li>
+    <li>Open Kiro and ask: <em>"Generate a least-privilege IAM policy for a GitHub Actions role that deploys one AWS SAM stack named [your stack name from the App Planner prompt, at most 20 characters] in ap-southeast-5. Read infra/template.yaml and allow every action CloudFormation needs to CREATE, UPDATE and DELETE each resource in it (a failed deploy rolls back by deleting). Include apigateway:SetWebACL and the wafv2 actions for the web ACL and its association, and the budgets actions if the template has a budget. CloudFormation cuts generated names to fit 64 characters, so match resources with the pattern [stack name]* and never [stack name]-[LogicalId]*. Limit iam:PassRole and the IAM role actions to roles named [stack name]*, and do not use any FullAccess managed policy or iam:*."</em> If the App Planner prompt already made <code>infra/deploy-role-policy.json</code>, use that file.</li>
     <li>Paste the policy → <strong>Next</strong> → name it <code>github-deployer-policy</code> → <strong>Create policy</strong></li>
   </ol>
   <div class="warning">Do not attach <code>IAMFullAccess</code>, <code>AmazonS3FullAccess</code>, <code>AmazonBedrockFullAccess</code> or similar <code>FullAccess</code> policies to this role. The deploy role does not call Bedrock at all (only your Lambda's own role does), and <code>IAMFullAccess</code> would let a compromised workflow make itself an administrator.</div>
@@ -515,7 +521,7 @@
 
   <div class="tip">Models used in this tutorial (Last verified: 2026-12): <code>global.anthropic.claude-haiku-4-5-20251001-v1:0</code> (default), <code>global.amazon.nova-2-lite-v1:0</code> (fallback) and optionally <code>global.anthropic.claude-haiku-5-5</code>. In Malaysia, Claude models are called through a <strong>global inference profile</strong>, so your code uses the <code>global.</code> ID, not the plain <code>anthropic.…</code> ID. Your Lambda's IAM policy should list only the exact model and inference-profile ARNs you use, not <code>foundation-model/*</code>. Check the AWS docs for current model availability and prices.</div>
 
-  <div class="warning">Claude Opus models are blocked in sandbox accounts. Claude 3 Haiku and Llama 3 are not offered in Malaysia, and Bedrock image-generation models are not available there either. If your app has an image widget, ask Kiro to call the image model in <code>us-west-2</code> (Oregon, also allowed in the sandbox) and check it in the Playground first.</div>
+  <div class="warning">Claude Opus models are blocked in sandbox accounts. Claude 3 Haiku and Llama 3 are not offered in Malaysia, and no Bedrock image model is available there. Bedrock image models cannot be used in this tutorial: Amazon Nova Canvas and Titan Image Generator reached end of life on 2026-09-30, and the Stability models are Legacy and closed to accounts that have not used them in the last 30 days. If your app has an image widget, Kiro makes it show an AI-written image description instead of a picture.</div>
 
   <h3>Submit the Use Case Form (First Time Only)</h3>
   <p>If you see <em>"Model use case details have not been submitted"</em>, fill in the short form in the Bedrock console (Malaysia region): company or project name, a one-line description of what you will build, and your intended users. Then wait up to 15 minutes. You only do this once per account.</p>
@@ -771,6 +777,13 @@
     <tr><td>Bucket does not exist</td><td>Check the SAM_DEPLOY_BUCKET variable matches your S3 bucket name exactly</td></tr>
     <tr><td>Access denied</td><td>The error names the missing permission. Paste it into Kiro and ask for a small addition to the <code>github-deployer-policy</code> that stays scoped to your stack. Do not switch to a FullAccess policy</td></tr>
     <tr><td>Model not found / use case details not submitted</td><td>Go back to Step 3: submit the use case form and test the model in the Playground</td></tr>
+    <tr><td><em>Input required and not supplied: aws-region</em></td><td>The <code>AWS_REGION</code> variable is missing. Add it (Step 6), or use <code>aws-region: ${{ vars.AWS_REGION || 'ap-southeast-5' }}</code> in <code>deploy.yml</code></td></tr>
+    <tr><td><em>Not authorized to perform sts:AssumeRoleWithWebIdentity</em> on a new repository</td><td>The trust policy needs the second <code>sub</code> line with <code>@*</code> (Step 2b)</td></tr>
+    <tr><td><em>CREATE_FAILED … AccessDenied</em> on a role, function or other resource, then <em>ROLLBACK_FAILED</em></td><td>The deploy policy does not match the generated name or cannot delete. Use a stack name of at most 20 characters, match <code>[stack]*</code>, and allow delete actions (Step 2c). Then delete the stack in CloudFormation and run again</td></tr>
+    <tr><td><em>AccessDenied … apigateway:SetWebACL</em></td><td>Add <code>apigateway:SetWebACL</code> and the <code>wafv2</code> association actions to the deploy policy</td></tr>
+    <tr><td><em>Stack … is in DELETE_IN_PROGRESS</em> or <em>ROLLBACK_COMPLETE</em></td><td>Wait until CloudFormation shows a final state, then run again. The workflow made from the App Planner waits by itself</td></tr>
+    <tr><td><em>ValidationException</em> about <code>temperature</code> or <code>top_p</code></td><td>Newer Claude models (for example Sonnet 5.5) reject these settings. Send only <code>maxTokens</code></td></tr>
+    <tr><td>Image widget: <em>The provided model identifier is invalid</em> or <em>end of its life</em></td><td>Bedrock image models cannot be used in this tutorial: Amazon Nova Canvas and Titan Image Generator reached end of life on 2026-09-30, and the Stability models are Legacy and closed to accounts that have not used them in the last 30 days. Ask Kiro to make the widget return an image description</td></tr>
   </table>
 
   <h3>✅ Checkpoint</h3>
@@ -1087,9 +1100,7 @@
           <div class="form-group">
             <label>Which AI model should generate the image?</label>
             <select class="w-img-model" onchange="rebuildPreview()">
-              <option value="nova-canvas">Amazon Nova Canvas (default)</option>
-              <option value="titan-image">Amazon Titan Image Generator</option>
-              <option value="sdxl">Stable Diffusion XL</option>
+              <option value="none">None: image models are not available (Kiro writes an image description)</option>
             </select>
           </div>
           <div class="form-group">
@@ -1237,6 +1248,8 @@
     return node ? node.checked : false;
   }
   function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+  // Short stack name: CloudFormation cuts generated names to 64 characters, which breaks name-based IAM patterns.
+  function stackName(n) { return slug(n||'').slice(0,20).replace(/-+$/,'') || 'my-app'; }
   function snake(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''); }
 
   // ── collect all widget data from the DOM ──────────────────────────────────
@@ -1287,7 +1300,7 @@
       if (type === 'image-generation') {
         w.imgPrompt  = val(entry, '.w-img-prompt');
         w.refs       = val(entry, '.w-refs');
-        w.imgModel   = entry.querySelector('.w-img-model') ? entry.querySelector('.w-img-model').value : 'nova-canvas';
+        w.imgModel   = 'none';
         w.aspect     = entry.querySelector('.w-aspect')    ? entry.querySelector('.w-aspect').value    : '16:9';
         w.negative   = val(entry, '.w-negative');
         w.cfg        = val(entry, '.w-cfg');
@@ -1328,9 +1341,7 @@
     'nova-2-lite':        'global.amazon.nova-2-lite-v1:0',
   };
   const IMG_MODEL_IDS = {
-    'nova-canvas':  'amazon.nova-canvas-v1:0',
-    'titan-image':  'amazon.titan-image-generator-v1',
-    'sdxl':         'stability.stable-diffusion-xl-v1',
+    'none': 'none (no image model; the text model writes an image description)',
   };
   const TYPE_LABEL = {
     'text-input':       'User Input (text box)',
@@ -1438,14 +1449,13 @@
           `        arn:aws:bedrock:::foundation-model/${base}`,
         ];
       }),
-      hasImage ? `        arn:aws:bedrock:*::foundation-model/amazon.nova-canvas-v1:0` : null,
     ].filter(Boolean).join('\n');
 
     const samFunctions = [
       ...textAiWidgets.map(w => `  ${w.title.replace(/\s+/g,'')}Function:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: ${slug(appName)}-${slug(w.title)}
+      FunctionName: ${stackName(appName)}-${slug(w.title).slice(0,30)}
       CodeUri: ../backend/lambda/${snake(w.title)}/
       Handler: run.sh
       Runtime: python3.12
@@ -1468,7 +1478,7 @@
       ...chatbotWidgets.map(w => `  ${w.title.replace(/\s+/g,'')}Function:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: ${slug(appName)}-${slug(w.title)}
+      FunctionName: ${stackName(appName)}-${slug(w.title).slice(0,30)}
       CodeUri: ../backend/lambda/${snake(w.title)}/
       Handler: run.sh
       Runtime: python3.12
@@ -1491,7 +1501,7 @@
       hasImage ? imageAiWidgets.map(w => `  ${w.title.replace(/\s+/g,'')}Function:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: ${slug(appName)}-${slug(w.title)}
+      FunctionName: ${stackName(appName)}-${slug(w.title).slice(0,30)}
       CodeUri: ../backend/lambda/${snake(w.title)}/
       Handler: app.handler
       Runtime: python3.12
@@ -1524,7 +1534,6 @@
 
     const bedrockModelsToEnable = [
       ...textModelIds.map(id => `  - ${id}  (global cross-region inference profile)`),
-      hasImage ? `  - amazon.nova-canvas-v1:0  (Nova Canvas — for image generation)` : null,
     ].filter(Boolean).join('\n');
 
     return `I have a PartyRock AI app I want to slice into a real deployable AWS application.
@@ -1602,6 +1611,9 @@ ${hasImage ? `     const DIAGRAM_API = '__DIAGRAM_API_URL__';` : ''}
        ALLOWED_ORIGIN env var (the CloudFront URL, not *),
        Access-Control-Allow-Headers: Content-Type,x-api-key,
        Access-Control-Allow-Methods: POST,OPTIONS
+     - inferenceConfig: send ONLY maxTokens (1024). Do NOT send temperature or topP: newer Claude
+       models (for example Sonnet 5.5) reject them with a ValidationException. Use the PartyRock
+       Temperature only as a style hint in the system prompt (low = factual, high = creative).
      - Log the Bedrock stopReason. If the text is empty or stopReason is max_tokens or
        content_filtered, return a readable error message instead of a blank answer
      - Handle OPTIONS route returning 200 with CORS headers
@@ -1616,11 +1628,14 @@ ${hasChatbot ? `   - Chat Lambda:
      - Passes system prompt + full history + new user message to Bedrock` : ''}
 ${hasImage ? `   - Image widget (${imageAiWidgets.map(w=>w.title).join(', ')}):
      - Standard Lambda handler (app.handler), no Flask
-     - Calls amazon.nova-canvas-v1:0 via invoke_model, returns base64 JSON
+     - Do NOT call any image model. Bedrock image models cannot be used in this tutorial: Amazon Nova Canvas and Titan Image Generator reached end of life on 2026-09-30, and the Stability models are Legacy and closed to accounts that have not used them in the last 30 days.
+       Call the text model with the Converse API to write a detailed image description
+       (scene, style, colours, any text on the image) and return { "result": "..." }.
+       The panel shows it under the note "Image generation is not available. Here is the image idea:"
      - requirements.txt: boto3>=1.34.0` : ''}
    - Bedrock model for all text: global.anthropic.claude-haiku-4-5-20251001-v1:0
      (global cross-region inference profile — the global. prefix routes worldwide)
-${hasImage ? `   - Bedrock model for image: amazon.nova-canvas-v1:0` : ''}
+${hasImage ? `   - Image widgets use the same text model (no image model)` : ''}
 
 3. Infrastructure — AWS SAM template (infra/template.yaml)
    - SAM transform: AWS::Serverless-2016-10-31
@@ -1672,11 +1687,17 @@ ${cfOutputs}
 4. Deployment — GitHub Actions (.github/workflows/deploy.yml)
    - Trigger: push to main + workflow_dispatch
    - Top-level permissions: id-token: write, contents: read (needed for OIDC)
+   - Top-level concurrency: group deploy, cancel-in-progress: false (two runs must never deploy at once)
+   - A "Check stack state" step before sam deploy: read the stack status with describe-stacks.
+     If it ends in _IN_PROGRESS, run the matching aws cloudformation wait command first.
+     If it is ROLLBACK_COMPLETE, delete the stack and wait for stack-delete-complete.
+     If it is ROLLBACK_FAILED or DELETE_FAILED, stop with a clear message that lists the failed
+     resources from describe-stack-events (they need a manual clean-up). No stack yet = continue.
    - Steps: checkout → aws-actions/configure-aws-credentials@v4 with role-to-assume: \${{ vars.AWS_ROLE_ARN }}
-     and aws-region: \${{ vars.AWS_REGION }} (OIDC; NO access keys, NO session tokens) → setup-python 3.12 →
+     and aws-region: \${{ vars.AWS_REGION || 'ap-southeast-5' }} (OIDC; NO access keys, NO session tokens) → setup-python 3.12 →
      setup-sam → sam build --template infra/template.yaml →
      sam deploy (no --template flag needed after build) with flags:
-       --stack-name ${slug(appName)||'my-app'}
+       --stack-name ${stackName(appName)}
        --s3-bucket \${{ vars.SAM_DEPLOY_BUCKET }}
        --parameter-overrides ApiKeyValue=\${{ secrets.API_KEY_VALUE }}
        --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM
@@ -1684,7 +1705,7 @@ ${cfOutputs}
        --no-confirm-changeset
        --no-fail-on-empty-changeset
    - Read all outputs from CloudFormation describe-stacks using a helper function:
-       get_output() { aws cloudformation describe-stacks --stack-name ${slug(appName)||'my-app'} \\
+       get_output() { aws cloudformation describe-stacks --stack-name ${stackName(appName)} \\
          --query "Stacks[0].Outputs[?OutputKey=='\$1'].OutputValue" --output text; }
    - Use sed to inject each URL placeholder into frontend/index.html:
 ${sedInjects || '     (no URL injection needed)'}
@@ -1695,7 +1716,21 @@ ${sedInjects || '     (no URL injection needed)'}
      Do NOT use AWS_ACCESS_KEY_ID or AWS_SECRET_ACCESS_KEY. (sam build only builds; sam deploy uploads the artifacts.)
    - The repository must be PRIVATE. The AWS role trust policy trusts only this repository's main branch.
 
-5. Pre-deployment checklist (tell the user):
+5. Deploy role policy — infra/deploy-role-policy.json (the user pastes it into the github-deployer role)
+   - Stack name: ${stackName(appName)} (at most 20 characters, so CloudFormation does not cut names)
+   - For every resource type in infra/template.yaml allow the CREATE, UPDATE, TAG and DELETE actions
+     (a failed deploy rolls back by deleting; without delete rights the stack ends in ROLLBACK_FAILED)
+   - Match names with ${stackName(appName)}* only, never ${stackName(appName)}-<LogicalId>*
+   - Include apigateway:SetWebACL, the wafv2 web ACL and association actions, budgets actions,
+     cloudfront distribution and origin access control actions, logs log group actions
+   - iam:CreateRole/DeleteRole/GetRole/TagRole/PutRolePolicy/DeleteRolePolicy/AttachRolePolicy/
+     DetachRolePolicy/PassRole only on arn:aws:iam::<account>:role/${stackName(appName)}*
+   - No iam:*, no *FullAccess managed policies, no bedrock:* (only the Lambda role calls Bedrock)
+   - Trust policy: aud = sts.amazonaws.com (StringEquals) and sub as StringLike with BOTH
+     repo:<owner>/<repo>:ref:refs/heads/main and repo:<owner>@*/<repo>@*:ref:refs/heads/main
+     (repositories created after 15 July 2026 send the second, immutable format)
+
+6. Pre-deployment checklist (tell the user):
    - Confirm these models work (AWS Console → Bedrock → Model catalog; there is no Model access page any more,
      models enable on first use, and Anthropic models need the one-time use case details form):
 ${bedrockModelsToEnable}
@@ -1729,7 +1764,7 @@ SCREENSHOTS ATTACHED
       if (w.type === 'text-generation')
         funcReqs.push(`- AI text output panel "${w.title}" — calls /api/${slug(w.title)}, shows loading spinner, displays response`);
       if (w.type === 'image-generation')
-        funcReqs.push(`- AI image output panel "${w.title}" — calls /api/${slug(w.title)}, renders returned base64 image`);
+        funcReqs.push(`- AI image idea panel "${w.title}" — calls /api/${slug(w.title)}, shows an AI-written image description (no image model is available)`);
       if (w.type === 'chatbot')
         funcReqs.push(`- Chatbot panel "${w.title}" — multi-turn conversation, sends history on each message, shows opener: "${w.opener||'Hello!'}"`);
     });
@@ -1754,7 +1789,7 @@ SCREENSHOTS ATTACHED
       if (w.type === 'image-generation') {
         detail += `\n- Input body fields: ${w.refs ? w.refs.split(',').map(r=>'`'+snake(r.trim())+'`').join(', ') : '(from form inputs)'}`;
         detail += `\n- Image prompt template:\n  \`\`\`\n  ${(w.imgPrompt||'[image prompt]').replace(/\n/g,'\n  ')}\n  \`\`\``;
-        detail += `\n- Returns: base64-encoded image`;
+        detail += `\n- Returns: a text image description from the text model (no image model is available)`;
       }
       if (w.type === 'chatbot') {
         detail += `\n- Input body fields: \`messages\` (array), ${w.refs ? w.refs.split(',').map(r=>'`'+snake(r.trim())+'`').join(', ') : ''}`;
@@ -1899,7 +1934,7 @@ Outputs:
 2. Configure AWS credentials via OIDC (role-to-assume, no stored keys)
 3. Setup SAM CLI
 4. \`sam build\`
-5. \`sam deploy --stack-name ${slug(appName)||'my-app'} --capabilities CAPABILITY_NAMED_IAM\`
+5. \`sam deploy --stack-name ${stackName(appName)} --capabilities CAPABILITY_NAMED_IAM\`
 6. Read \`ApiUrl\` from CloudFormation stack outputs
 7. \`sed\` inject API URL into \`index.html\`
 8. Upload index.html to the frontend bucket, then \`aws cloudfront create-invalidation\`
