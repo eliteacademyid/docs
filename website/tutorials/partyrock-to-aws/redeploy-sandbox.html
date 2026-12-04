@@ -246,11 +246,12 @@
     <tr><td>Claude Sonnet 5</td><td><code>global.anthropic.claude-sonnet-5</code></td><td>Previous Sonnet generation</td></tr>
     <tr><td>Claude Sonnet 4.6 / 4.5</td><td><code>global.anthropic.claude-sonnet-4-6</code><br><code>global.anthropic.claude-sonnet-4-5-20250929-v1:0</code></td><td>Older Sonnet versions</td></tr>
     <tr><td>Amazon Nova 2 Lite</td><td><code>global.amazon.nova-2-lite-v1:0</code></td><td>Low-cost alternative</td></tr>
-    <tr><td>Claude 3 Haiku, Llama 3, image-generation models</td><td>—</td><td>Not offered in Malaysia</td></tr>
+    <tr><td>Claude 3 Haiku, Llama 3</td><td>—</td><td>Not offered in Malaysia</td></tr>
+    <tr><td>Image models (Nova Canvas, Titan Image, Stability)</td><td>—</td><td>Not usable: end of life or Legacy</td></tr>
     <tr><td>Claude Opus (any version)</td><td>—</td><td>❌ Blocked in sandbox accounts</td></tr>
   </table>
   <div class="warning">Use the <code>global.</code> version of the ID. The plain ID <code>anthropic.claude-haiku-4-5-20251001-v1:0</code> fails with <em>"on-demand throughput isn’t supported"</em>. If your old code used the plain ID, change it in your Lambda file and in <code>template.yaml</code> before you redeploy.</div>
-  <div class="tip">Image-generation models are not available in Malaysia. If your app has an image widget, ask Kiro to call the image model in <code>us-west-2</code> (Oregon, also allowed in the sandbox) and test it in the Playground first.</div>
+  <div class="tip">Bedrock image models cannot be used in this tutorial: Amazon Nova Canvas and Titan Image Generator reached end of life on 2026-09-30, and the Stability models are Legacy and closed to accounts that have not used them in the last 30 days. If your app has an image widget, ask Kiro to make it return an AI-written image description instead.</div>
   <p>If your Lambda gets an <em>AccessDenied</em> that does <strong>not</strong> mention a service control policy, your function's role is missing Bedrock permissions. Make sure its policy in <code>template.yaml</code> allows only the model your app uses. Example for Claude Haiku 4.5 (add the same three lines for each extra model, never use <code>foundation-model/*</code> or <code>inference-profile/global.*</code>):</p>
 <pre><code>- Effect: Allow
   Action:
@@ -362,7 +363,7 @@ Outputs:
   <p><strong>B1. Create a least-privilege deploy role (GitHub OIDC).</strong> Ask Kiro (or your coach) to add these to a separate one-time setup template, not to the app template:</p>
   <ul>
     <li>An IAM OIDC identity provider for <code>token.actions.githubusercontent.com</code> (audience <code>sts.amazonaws.com</code>).</li>
-    <li>A role whose trust policy allows only your repository and branch, for example <code>token.actions.githubusercontent.com:sub = repo:YOUR-ORG/YOUR-REPO:ref:refs/heads/main</code>.</li>
+    <li>A role whose trust policy allows only your repository and branch, using <code>StringLike</code> on <code>token.actions.githubusercontent.com:sub</code> with both <code>repo:YOUR-ORG/YOUR-REPO:ref:refs/heads/main</code> and <code>repo:YOUR-ORG@*/YOUR-REPO@*:ref:refs/heads/main</code> (repositories created after 15 July 2026 send the second format).</li>
     <li>A permissions policy limited to what the stack needs: CloudFormation actions on <code>arn:aws:cloudformation:ap-southeast-5:ACCOUNT:stack/YOUR-STACK/*</code>, S3 on the SAM artifact bucket and the frontend bucket, Lambda, API Gateway, DynamoDB, CloudFront and Cognito actions on this app's resources, and <code>iam:PassRole</code> / role create actions only for the function role names of this stack (use a permissions boundary). No <code>iam:*</code> and no <code>*FullAccess</code> managed policies.</li>
   </ul>
   <p><strong>B2. Use the role in the workflow.</strong> No access keys, only the role ARN:</p>

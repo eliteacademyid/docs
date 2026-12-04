@@ -230,7 +230,7 @@
     <tr><td>Text Generation ✨</td><td>Title, the full prompt, and the widgets it uses (the <code>@</code> names in the prompt)</td></tr>
     <tr><td>Chatbot 💬</td><td>Title, the full prompt, and the widgets it uses</td></tr>
     <tr><td>Document 📄</td><td>Title and the file types it accepts</td></tr>
-    <tr><td>Image Generation 🖼️</td><td>Title and prompt. Kiro will stop and ask you about this widget (image models are not offered in Malaysia)</td></tr>
+    <tr><td>Image Generation 🖼️</td><td>Title and prompt. Kiro turns it into an AI-written image description, because no Bedrock image model is available</td></tr>
   </table>
 
   <div class="prompt-head"><span>widgets.txt — one block per widget</span><button class="copy-btn" data-target="widgets-template">📋 Copy</button></div>
@@ -336,10 +336,10 @@ FIRST create .kiro/steering/project.md with these rules, so every later chat fol
 THEN create these files:
 - frontend/index.html: one page, all CSS and JS inline, mobile-friendly, dark theme. One input per input widget. One output box per AI widget, each with a spinner, an error message and a Copy button. A "Run All" button that calls every AI widget at once, and a Reset button. Read the API address and key from frontend/config.js (window.APP_CONFIG = { apiUrl, apiKey }), which is generated at deploy time. Render AI output with marked and DOMPurify from a CDN (pinned versions): DOMPurify.sanitize(marked.parse(text)). Never use innerHTML with raw model text.
 - frontend/config.js: a placeholder with empty values. Add it to .gitignore.
-- backend/&lt;widget_name&gt;/app.py: one Python 3.13 Lambda per AI widget, a single file that uses only the Python standard library and boto3 (boto3 is already in the Lambda runtime). No requirements.txt, so the app deploys without Python or Docker on my computer. Use boto3 bedrock-runtime converse with the widget's own prompt as the system prompt and the input values as the user message. Model ID from the environment variable MODEL_ID. inferenceConfig maxTokens 1024. Reject inputs longer than 4000 characters with HTTP 400. Return JSON {"text": ...}. On errors return a short JSON message, never a stack trace, and log the details. Every response includes Access-Control-Allow-Origin from the environment variable ALLOWED_ORIGIN.
+- backend/&lt;widget_name&gt;/app.py: one Python 3.13 Lambda per AI widget, a single file that uses only the Python standard library and boto3 (boto3 is already in the Lambda runtime). No requirements.txt, so the app deploys without Python or Docker on my computer. Use boto3 bedrock-runtime converse with the widget's own prompt as the system prompt and the input values as the user message. Model ID from the environment variable MODEL_ID. inferenceConfig maxTokens 1024 only: never send temperature or topP (newer Claude models reject them). Reject inputs longer than 4000 characters with HTTP 400. Return JSON {"text": ...}. On errors return a short JSON message, never a stack trace, and log the details. Every response includes Access-Control-Allow-Origin from the environment variable ALLOWED_ORIGIN.
 - For a chatbot widget: the browser sends the last 10 messages with each request (no database needed).
 - For a document widget: read the file in the browser, max 3 MB, and send it as a Converse document block.
-- For an image widget: stop and tell me. Image models are not offered in Malaysia, and I will decide.
+- For an image widget: do NOT call any image model (Nova Canvas and Titan Image reached end of life on 2026-09-30; Stability models are Legacy). Use the text model to write a detailed image description and show it under "Image generation is not available. Here is the image idea:".
 - infra/template.yaml (AWS SAM):
   * Transform AWS::Serverless-2016-10-31. Parameter ModelId, default global.anthropic.claude-haiku-4-5-20251001-v1:0.
   * One AWS::Serverless::Api (API Gateway REST API, stage "prod"). No Lambda Function URLs (they do not exist in ap-southeast-5) and no HttpApi.
