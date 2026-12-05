@@ -179,6 +179,8 @@
   <a href="#step6">6. Change and redeploy</a>
   <a href="#step7">7. Save your code</a>
   <a href="#step8">8. Clean up</a>
+  <a href="#more-models">Use more AI models</a>
+  <a href="#full-stack">Full-stack apps</a>
   <a href="#what-you-get">What Kiro builds</a>
   <a href="#troubleshooting" style="color:#f5a623">🛠 Troubleshooting</a>
 </nav>
@@ -417,6 +419,53 @@ Make the change, then redeploy the same way as before (sam validate --lint and s
   <div class="prompt-head"><span>Prompt — Delete</span><button class="copy-btn" data-target="prompt-delete">📋 Copy</button></div>
 <pre><code id="prompt-delete">Delete this project's AWS resources, and nothing else. Show me the stack name and its resources first and wait for my "yes". Then empty the FrontendBucketName bucket (a bucket must be empty before CloudFormation can delete it), run sam delete --stack-name &lt;stack&gt; --region ap-southeast-5 --profile sandbox --no-prompts, and confirm the stack is gone. Do not delete my local files.</code></pre>
   <div class="warning">Deleting is permanent for the app's AWS resources. Your code stays on your computer and on GitHub.</div>
+
+  <!-- MORE MODELS -->
+  <h3 id="more-models">Use More AI Models</h3>
+  <p>Your app starts on Claude Haiku 4.5 or Nova 2 Lite. You can switch any widget to one of 32 entry and mid models. There are two ways, depending on the model.</p>
+  <table>
+    <tr><th>Model group</th><th>Examples</th><th>How</th><th>Billed to</th></tr>
+    <tr><td>Open-weight</td><td>gpt-oss 20b/120b, Qwen3, Gemma 3, Mistral, DeepSeek V3.2, GLM, Kimi K2.5, MiniMax, Nemotron</td><td>Directly from your sandbox, region <code>us-west-2</code></td><td>Your lease budget</td></tr>
+    <tr><td>Frontier</td><td>Claude Haiku 5.5, Sonnet 5.5, Sonnet 5, GPT-6 Luna, GPT-5.6 Luna, GPT-6.1 Terra, GPT-5.6 Terra, Grok 4.7</td><td>Through the <strong>CendekiAwan AI gateway</strong></td><td>The program (quota USD 1/day, USD 5/month per team)</td></tr>
+  </table>
+  <p>High-end models (Claude Opus class, GPT Sol and Astra) stay blocked. Grok answers slowly (15&ndash;20 seconds).</p>
+
+  <table>
+    <tr><th>Tier</th><th>Frontier (gateway name)</th><th>Open-weight (gateway name, or Bedrock ID in <code>us-west-2</code>)</th></tr>
+    <tr><td>Entry</td><td><code>haiku-5.5</code>, <code>gpt-6-luna</code>, <code>gpt-5.6-luna</code></td><td><code>gpt-oss-20b</code>, <code>gpt-oss-120b</code>, <code>qwen3-32b</code>, <code>qwen3-coder-30b</code>, <code>qwen3-next-80b</code>, <code>qwen3-235b</code>, <code>gemma-3-12b</code>, <code>gemma-3-27b</code>, <code>ministral-3-14b</code>, <code>nemotron-nano-30b</code>, <code>nemotron-super-120b</code>, <code>glm-4.7-flash</code></td></tr>
+    <tr><td>Mid</td><td><code>sonnet-5.5</code>, <code>sonnet-5</code>, <code>gpt-6.1-terra</code>, <code>gpt-5.6-terra</code>, <code>grok-4.7</code>, <code>grok-4.6</code></td><td><code>minimax-m2.5</code>, <code>devstral-2</code>, <code>qwen3-coder-480b</code>, <code>mistral-large-3</code>, <code>magistral-small</code>, <code>qwen3-vl-235b</code>, <code>kimi-k2.5</code>, <code>glm-4.7</code>, <code>deepseek-v3.2</code>, <code>glm-5</code>, <code>ergo</code></td></tr>
+  </table>
+
+  <p><strong>Switch a widget to a new model.</strong> Paste this into the same Kiro chat, after Prompt 2 worked:</p>
+  <div class="prompt-head"><span>Prompt — Use another model</span><button class="copy-btn" data-target="prompt-models">📋 Copy</button></div>
+<pre><code id="prompt-models">Switch the widget [widget name] to the model [model name from the tutorial table, for example sonnet-5.5 or qwen3-32b], then redeploy and test it.
+
+Rules:
+- FRONTIER models (haiku-5.5, sonnet-5.5, sonnet-5, gpt-6-luna, gpt-5.6-luna, gpt-6.1-terra, gpt-5.6-terra, grok-4.7, grok-4.6) go through the CendekiAwan AI gateway:
+  * URL: https://1g88vhzioi.execute-api.ap-southeast-5.amazonaws.com/prod/v1/converse (list of names: GET .../prod/v1/models)
+  * The request must be signed with SigV4 (service "execute-api", region ap-southeast-5) using the Lambda's own role. Use botocore (already in the Lambda runtime): botocore.auth.SigV4Auth + botocore.awsrequest.AWSRequest, then send it with urllib.request. No API key, no extra packages.
+  * Body: {"modelId": "&lt;name&gt;", "stream": false, "messages": [...Converse format...], "system": [{"text": "..."}], "inferenceConfig": {"maxTokens": 1024}}. The answer text is in output.message.content[0].text.
+  * Add to the function role in infra/template.yaml: Allow execute-api:Invoke on arn:aws:execute-api:ap-southeast-5:147826551593:1g88vhzioi/prod/*/v1/*
+  * Handle 429 (quota used up or busy): show the user "The AI is busy or today's quota is used up. Try again later." Handle 403 by logging it.
+- OPEN-WEIGHT models: call Bedrock directly with a bedrock-runtime client in region us-west-2 and the Bedrock model ID (for example qwen.qwen3-32b-v1:0, openai.gpt-oss-120b-1:0, deepseek.v3.2). Add bedrock:InvokeModel on arn:aws:bedrock:us-west-2::foundation-model/&lt;model id&gt; to the function role. Some of these models return reasoning blocks: use only the text blocks.
+- Keep the old model as a fallback if the new call fails.
+- Never send temperature or topP. Keep the Lambda timeout at 25 seconds (Grok can be slow; tell me if it times out).
+Show me the changed files and the test result.</code></pre>
+  <div class="tip">Compare models before you choose. Ask Kiro: <em>"Run my [widget] prompt on qwen3-32b, haiku-5.5 and gpt-6-luna and show the three answers side by side with their cost."</em> Pick the cheapest one that is good enough.</div>
+  <div class="warning">The gateway quota is shared fairly: USD 1 per team per day and USD 5 per month. When it runs out, the gateway answers 429 until the next day. Open-weight models used directly spend your own USD 20 lease budget.</div>
+
+  <!-- FULL STACK -->
+  <h3 id="full-stack">Can I Build a Full-Stack App?</h3>
+  <p>Yes. This tutorial builds a static page plus API and Lambda, which is already a small full-stack app. You can ask Kiro to add more, inside the sandbox rules.</p>
+  <table>
+    <tr><th>You want</th><th>Use</th><th>Sandbox note</th></tr>
+    <tr><td>Database</td><td>DynamoDB (on-demand)</td><td>Cheapest. RDS works only with small classes (<code>db.t3</code>, <code>db.t4g</code>, serverless), and it costs money every hour</td></tr>
+    <tr><td>User sign-in</td><td>Amazon Cognito user pool</td><td>Allowed</td></tr>
+    <tr><td>File uploads</td><td>S3 with presigned URLs</td><td>Allowed</td></tr>
+    <tr><td>React, Next.js or Vue frontend</td><td>Build to static files, then the same S3 + CloudFront</td><td>Or AWS Amplify Hosting in <code>ap-southeast-1</code> (Singapore). Amplify Hosting is not offered in Malaysia</td></tr>
+    <tr><td>A server that runs all the time</td><td>EC2 up to <code>xlarge</code></td><td>Possible but it eats the USD 20 budget. Prefer Lambda</td></tr>
+  </table>
+  <p>Allowed regions: <code>ap-southeast-5</code>, <code>ap-southeast-1</code>, <code>ap-southeast-3</code>, <code>us-east-1</code>, <code>us-west-2</code>. Keep everything in <code>infra/template.yaml</code> so a new sandbox gets the same app from one command.</p>
 
   <!-- WHAT YOU GET -->
   <h3 id="what-you-get">What Kiro Builds</h3>
