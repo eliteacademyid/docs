@@ -181,6 +181,7 @@
   <a href="#step8">8. Clean up</a>
   <a href="#more-models">Use more AI models</a>
   <a href="#full-stack">Full-stack apps</a>
+  <a href="#cost">Cost estimate</a>
   <a href="#what-you-get">What Kiro builds</a>
   <a href="#troubleshooting" style="color:#f5a623">🛠 Troubleshooting</a>
 </nav>
@@ -429,6 +430,7 @@ Make the change, then redeploy the same way as before (sam validate --lint and s
     <tr><td>Frontier</td><td>Claude Haiku 5.5, Sonnet 5.5, Sonnet 5, GPT-6 Luna, GPT-5.6 Luna, GPT-6.1 Terra, GPT-5.6 Terra, Grok 4.7</td><td>Through the <strong>CendekiAwan AI gateway</strong></td><td>The program (quota USD 1/day, USD 5/month per team)</td></tr>
   </table>
   <p>High-end models (Claude Opus class, GPT Sol and Astra) stay blocked. Grok answers slowly (15&ndash;20 seconds).</p>
+  <div class="tip"><strong>What is the CendekiAwan AI gateway?</strong> A small AWS service run by the program, in a separate AWS account where the frontier models are switched on. Your Lambda sends it a request, it checks that the request is signed by an AWS role from a sandbox account, checks your team's quota, calls Bedrock, and streams the answer back. You need no API key and no extra package: the request is signed with your Lambda's own role (SigV4). Prompts and answers are not stored; only the token count and cost per team are recorded.</div>
 
   <table>
     <tr><th>Tier</th><th>Frontier (gateway name)</th><th>Open-weight (gateway name, or Bedrock ID in <code>us-west-2</code>)</th></tr>
@@ -466,6 +468,26 @@ Show me the changed files and the test result.</code></pre>
     <tr><td>A server that runs all the time</td><td>EC2 up to <code>xlarge</code></td><td>Possible but it eats the USD 20 budget. Prefer Lambda</td></tr>
   </table>
   <p>Allowed regions: <code>ap-southeast-5</code>, <code>ap-southeast-1</code>, <code>ap-southeast-3</code>, <code>us-east-1</code>, <code>us-west-2</code>. Keep everything in <code>infra/template.yaml</code> so a new sandbox gets the same app from one command.</p>
+
+  <!-- COST -->
+  <h3 id="cost">Ask Kiro for a Cost Estimate</h3>
+  <p>Before you add a new service, a database, a server or a bigger model, ask Kiro what it will cost. Kiro reads your template and code and does the maths for you.</p>
+  <div class="prompt-head"><span>Prompt — Estimate cost</span><button class="copy-btn" data-target="prompt-cost">📋 Copy</button></div>
+<pre><code id="prompt-cost">Estimate the monthly AWS cost of this app.
+1. Read infra/template.yaml and every Lambda. List each AWS service it uses.
+2. Assume [100] users a day, each clicking Run All [3] times. Count requests, Lambda time, tokens per AI call (input and output) and data stored.
+3. Use the current on-demand prices for region ap-southeast-5 (and us-west-2 for models called there). Get them from the AWS Price List: aws pricing get-products --region us-east-1 --service-code AmazonBedrock (and AmazonBedrockFoundationModels, AWSLambda, AmazonApiGateway, AmazonCloudFront, AmazonS3, AmazonDynamoDB). Do not guess prices from memory; say "not found" if a price is missing.
+4. Show a table: service, what is billed, monthly usage, price, monthly cost. Then the total, and how many days my USD 20 lease budget lasts.
+5. Models through the CendekiAwan AI gateway are paid by the program (quota USD 1/day per team): list them separately and do not add them to my total.
+6. Tell me the 3 biggest costs, anything that charges per hour even when nobody uses the app, and how to make it cheaper.
+Do not change any file.</code></pre>
+  <table>
+    <tr><th>Ask before you add</th><th>Why</th></tr>
+    <tr><td>RDS, EC2, NAT Gateway, OpenSearch, load balancers</td><td>They charge every hour, even when nobody uses the app</td></tr>
+    <tr><td>A bigger model (Sonnet, GPT Terra, Grok)</td><td>10&ndash;20 times the cost per answer of an entry model</td></tr>
+    <tr><td>Large uploads or images</td><td>More tokens per AI call, more storage</td></tr>
+  </table>
+  <div class="warning">Kiro's estimate is a guide, not a bill. Check your real spend on your lease page in the <a href="https://aws-sandbox.eliteacademy.id" target="_blank" rel="noopener">sandbox portal</a>. You get alerts at USD 10 and USD 14, and the account freezes at USD 16.</div>
 
   <!-- WHAT YOU GET -->
   <h3 id="what-you-get">What Kiro Builds</h3>
