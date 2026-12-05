@@ -63,6 +63,9 @@
       .container { padding: 32px 16px 60px; }
       h1 { font-size: 26px; }
     }
+      figure.shot { margin: 16px 0 24px; }
+    figure.shot img { width: 100%; max-width: 720px; height: auto; border: 1px solid #2a2a2a; border-radius: 10px; display: block; }
+    figure.shot figcaption { color: #888; font-size: 13px; margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -106,31 +109,25 @@
   <p>When Kiro opens for the first time, you'll see a sign-in screen.</p>
 
   <ol>
-    <li>Choose <strong>"Your organization"</strong> (NOT AWS Builder ID, GitHub or Google), then select <strong>AWS IAM Identity Center</strong></li>
+    <li>On <strong>"Choose a way to sign in/sign up"</strong>, click <strong>Your organization</strong>. Do <strong>not</strong> use Google, GitHub or Builder ID.</li>
   </ol>
-
-  <div class="login-box">
-    Welcome to Kiro<br><br>
-    [ GitHub &nbsp;&nbsp; Google &nbsp;&nbsp; AWS Builder ID ]<br><br>
-    ──────── OR ────────<br><br>
-    [ <span class="highlight">Your organization</span> ] ← ✅ Click this<br>
-    <span style="font-size:11px">(exact labels can change between Kiro versions)</span>
-  </div>
+  <figure class="shot"><img src="/guides/img/kiro-login-1-your-organization.png" alt="Kiro sign-in screen with the buttons Google, GitHub, Builder ID and Your organization" loading="lazy" width="1568" height="980"><figcaption>Click <strong>Your organization</strong> (the last button).</figcaption></figure>
 
   <ol start="2">
-    <li>Enter the <strong>Start URL</strong>:</li>
+    <li>In <strong>Work email or start URL</strong>, enter the Start URL:</li>
   </ol>
   <pre><code>https://eliteacademy.awsapps.com/start</code></pre>
 
   <ol start="3">
-    <li>Enter the <strong>Region</strong>:</li>
+    <li>Click <strong>Show region</strong>, then enter the <strong>Region</strong>:</li>
   </ol>
   <pre><code>ap-southeast-1</code></pre>
-  <div class="tip">This is the region where our IAM Identity Center is enabled (Singapore). It is not the region you deploy apps in (ap-southeast-5 in the tutorials), and it can differ from the region of the Kiro profile. If sign-in fails, check that the Start URL and Region belong to the same Identity Center instance.</div>
 
   <ol start="4">
-    <li>Click <strong>"Continue"</strong></li>
+    <li>Click <strong>Continue</strong>.</li>
   </ol>
+  <figure class="shot"><img src="/guides/img/kiro-login-2-start-url-region.png" alt="Sign in with your organization: start URL https://eliteacademy.awsapps.com/start and region ap-southeast-1 filled in, Continue button" loading="lazy" width="1568" height="980"><figcaption>Start URL and Region filled in. Then click <strong>Continue</strong>.</figcaption></figure>
+  <div class="tip">This is the region where our IAM Identity Center is enabled (Singapore). It is not the region you deploy apps in (ap-southeast-5 in the tutorials), and it can differ from the region of the Kiro profile. If sign-in fails, check that the Start URL and Region belong to the same Identity Center instance.</div>
 
   <!-- Step 3 -->
   <h2><span class="step-badge">3</span> Authenticate in Browser</h2>
@@ -142,9 +139,10 @@
         <li><strong>Password:</strong> the password you set from the reset email</li>
       </ul>
     </li>
-    <li>You may be asked to <strong>Allow</strong> Kiro to access your account — click <strong>Allow</strong></li>
+    <li>On <strong>"Allow Kiro IDE to access your data?"</strong>, click <strong>Allow access</strong>.</li>
     <li>After successful authentication, you'll see a confirmation page. You can close the browser and return to Kiro.</li>
   </ol>
+  <figure class="shot"><img src="/guides/img/kiro-login-3-allow-access.png" alt="AWS page: Allow Kiro IDE to access your data? with Deny access and Allow access buttons" loading="lazy" width="1568" height="980"><figcaption>Click the orange <strong>Allow access</strong> button.</figcaption></figure>
 
   <!-- Step 4 -->
   <h2><span class="step-badge">4</span> Verify Your Subscription</h2>
