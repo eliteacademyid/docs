@@ -358,7 +358,7 @@ Outputs:
 
   <h3 id="github-actions">Optional — Automatic Deploys With GitHub Actions</h3>
   <p>Only if you want every commit to redeploy by itself. Kiro already put your app online in Step 3, so you can skip this.</p>
-  <div class="warning"><strong>Sandbox accounts usually cannot create IAM roles or OIDC providers.</strong> If that is your case, skip this option and redeploy with <code>sam deploy</code> from Kiro or CloudShell using your SSO sign-in (Step 3). Do not create an IAM user with long-lived access keys, and do not attach <code>IAMFullAccess</code> or other <code>*FullAccess</code> policies. In a normal AWS account, use the OIDC setup below.</div>
+  <div class="warning"><strong>CendekiAwan sandbox accounts can create the GitHub OIDC provider and role</strong> (opened on 7 December 2026). A new lease is a new, empty account, so you create them again here. Other lab environments may block this: then redeploy with <code>sam deploy</code> from Kiro or CloudShell using your SSO sign-in (Step 3). Do not create an IAM user with long-lived access keys, and do not attach <code>IAMFullAccess</code> or other <code>*FullAccess</code> policies. In a normal AWS account, use the OIDC setup below.</div>
   <p><strong>B1. Create a least-privilege deploy role (GitHub OIDC).</strong> Ask Kiro (or your coach) to add these to a separate one-time setup template, not to the app template:</p>
   <ul>
     <li>An IAM OIDC identity provider for <code>token.actions.githubusercontent.com</code> (audience <code>sts.amazonaws.com</code>).</li>

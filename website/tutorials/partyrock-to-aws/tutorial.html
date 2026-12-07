@@ -193,7 +193,7 @@
 
   <div class="page active" style="display:block">
     <h3>Choose Your Path</h3>
-  <div class="warning" style="border-left-color:#ff5c5c"><strong>Using a CendekiAwan sandbox account (ETA-Sandbox-NN)?</strong> Do not follow Steps 2&ndash;7 of this page. The sandbox already has a USD 20 budget, and it does not allow IAM identity providers (OIDC) or AWS Budgets, so <em>Add provider</em>, <em>Create budget</em> and the GitHub Actions deploy fail with <em>explicit deny in a service control policy</em> or <em>not authorized to perform budgets:ModifyBudget</em>. Deploy from your laptop with Kiro instead: <a href="/tutorials/partyrock-to-aws-kiro/tutorial.html">PartyRock &rarr; AWS, Fully with Kiro</a> (Prompt 2 deploys with your sandbox sign-in, no GitHub secrets or roles). Already built your app here? Open the same folder in Kiro and paste Prompt 2.</div>
+  <div class="tip"><strong>Using a CendekiAwan sandbox account (ETA-Sandbox-NN)?</strong> You can follow this whole tutorial. Skip only <em>Create an AWS Account</em> and the root MFA step: your account is ready, sign in through <a href="https://aws-sandbox.eliteacademy.id" target="_blank" rel="noopener">aws-sandbox.eliteacademy.id</a>. The GitHub OIDC role and the AWS Budget work in the sandbox (opened on 7 December 2026). For the budget, use <strong>USD 20</strong> with alerts at <strong>50%</strong> and <strong>75%</strong> (Well-Architected checklist item C1). Region: <code>ap-southeast-5</code>. Shorter path: <a href="/tutorials/partyrock-to-aws-kiro/tutorial.html">PartyRock &rarr; AWS, Fully with Kiro</a>.</div>
     <div class="tip" style="margin-bottom:16px">Short on time? <a href="/tutorials/partyrock-to-aws-kiro/tutorial.html">PartyRock → AWS, Fully with Kiro</a> does the same build and deploy with a few Kiro prompts (~40–60 min).</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px">
       <div style="background:#1a1a1a;border:2px solid #c8f135;border-radius:12px;padding:20px;cursor:pointer" onclick="showPage('step1')">
@@ -392,7 +392,8 @@
     <span class="time-badge">⏱ 25 min</span>
   </div>
 
-  <div class="warning" style="border-left-color:#ff5c5c"><strong>Using a CendekiAwan sandbox account (ETA-Sandbox-NN)?</strong> Do not follow Steps 2&ndash;7 of this page. The sandbox already has a USD 20 budget, and it does not allow IAM identity providers (OIDC) or AWS Budgets, so <em>Add provider</em>, <em>Create budget</em> and the GitHub Actions deploy fail with <em>explicit deny in a service control policy</em> or <em>not authorized to perform budgets:ModifyBudget</em>. Deploy from your laptop with Kiro instead: <a href="/tutorials/partyrock-to-aws-kiro/tutorial.html">PartyRock &rarr; AWS, Fully with Kiro</a> (Prompt 2 deploys with your sandbox sign-in, no GitHub secrets or roles). Already built your app here? Open the same folder in Kiro and paste Prompt 2.</div>
+  <div class="tip"><strong>Sandbox account:</strong> skip <em>Create an AWS Account</em> and root MFA. Do the budget (USD 20, alerts at 50% and 75%), the OIDC role and the S3 bucket as written.</div>
+
 
   <div class="warning">You need a credit card to sign up. This tutorial uses mostly pay-per-use services, and <strong>Amazon Bedrock is not free</strong>. A personal app with low traffic usually costs only a few dollars a month, but you must set the AWS Budget below so a surprise bill sends you an email.</div>
 
@@ -420,7 +421,8 @@
   <ol>
     <li>Search for <strong>Billing and Cost Management</strong> → <strong>Budgets</strong> → <strong>Create budget</strong></li>
     <li>Choose <strong>Use a template</strong> → <strong>Monthly cost budget</strong></li>
-    <li>Budget amount: <strong>$5 to $10</strong>. Enter your email for alerts → <strong>Create budget</strong></li>
+    <li>Budget amount: <strong>$5 to $10</strong> (sandbox account: <strong>$20</strong>, the lease credit). Enter your email for alerts → <strong>Create budget</strong></li>
+    <li>Sandbox account: open the budget → <strong>Edit</strong> → set alerts at <strong>50%</strong> and <strong>75%</strong> of actual cost. Keep a screenshot as evidence for checklist item C1</li>
   </ol>
   <div class="tip">A budget sends alerts. It does not stop spending by itself. The API key in this tutorial does not limit cost either. Real protection comes from this budget, the WAF rate limit (Step 9.3) and the usage-plan quota.</div>
 
@@ -685,7 +687,6 @@
     <span class="time-badge">⏱ 10 min</span>
   </div>
 
-  <div class="warning" style="border-left-color:#ff5c5c"><strong>Using a CendekiAwan sandbox account (ETA-Sandbox-NN)?</strong> Do not follow Steps 2&ndash;7 of this page. The sandbox already has a USD 20 budget, and it does not allow IAM identity providers (OIDC) or AWS Budgets, so <em>Add provider</em>, <em>Create budget</em> and the GitHub Actions deploy fail with <em>explicit deny in a service control policy</em> or <em>not authorized to perform budgets:ModifyBudget</em>. Deploy from your laptop with Kiro instead: <a href="/tutorials/partyrock-to-aws-kiro/tutorial.html">PartyRock &rarr; AWS, Fully with Kiro</a> (Prompt 2 deploys with your sandbox sign-in, no GitHub secrets or roles). Already built your app here? Open the same folder in Kiro and paste Prompt 2.</div>
 
   <p>GitHub signs in to AWS with the OIDC role you made in Step 2, so there are no AWS keys to store. We save three plain settings (<strong>variables</strong>) and one private value (<strong>secret</strong>).</p>
   <div class="tip">Secrets are encrypted and never visible after saving. Variables are not secret and are fine for the role ARN, bucket name and region.</div>
@@ -783,7 +784,7 @@
     <tr><td>Access denied</td><td>The error names the missing permission. Paste it into Kiro and ask for a small addition to the <code>github-deployer-policy</code> that stays scoped to your stack. Do not switch to a FullAccess policy</td></tr>
     <tr><td>Model not found / use case details not submitted</td><td>Go back to Step 3: submit the use case form and test the model in the Playground</td></tr>
     <tr><td><em>Input required and not supplied: aws-region</em></td><td>The <code>AWS_REGION</code> variable is missing. Add it (Step 6), or use <code>aws-region: ${{ vars.AWS_REGION || 'ap-southeast-5' }}</code> in <code>deploy.yml</code></td></tr>
-    <tr><td><em>explicit deny in a service control policy</em> on <code>iam:CreateOpenIDConnectProvider</code>, or <em>not authorized to perform budgets:ModifyBudget</em></td><td>You are in a CendekiAwan sandbox account. Skip OIDC, the Budget and GitHub Actions, and deploy with the <a href="/tutorials/partyrock-to-aws-kiro/tutorial.html">Kiro tutorial</a> (Prompt 2). The sandbox already has a USD 20 budget</td></tr>
+    <tr><td><em>explicit deny in a service control policy</em> on <code>iam:CreateOpenIDConnectProvider</code>, or <em>not authorized to perform budgets:ModifyBudget</em></td><td>These were opened for sandbox accounts on 7 December 2026. Sign out of the console, sign in again from the sandbox portal and retry. If it still fails, send the error to your coach</td></tr>
     <tr><td><em>Not authorized to perform sts:AssumeRoleWithWebIdentity</em> on a new repository</td><td>The trust policy needs the second <code>sub</code> line with <code>@*</code> (Step 2b)</td></tr>
     <tr><td><em>CREATE_FAILED … AccessDenied</em> on a role, function or other resource, then <em>ROLLBACK_FAILED</em></td><td>The deploy policy does not match the generated name or cannot delete. Use a stack name of at most 20 characters, match <code>[stack]*</code>, and allow delete actions (Step 2c). Then delete the stack in CloudFormation and run again</td></tr>
     <tr><td><em>AccessDenied … apigateway:SetWebACL</em></td><td>Add <code>apigateway:SetWebACL</code> and the <code>wafv2</code> association actions to the deploy policy</td></tr>
@@ -2245,7 +2246,7 @@ SCREENSHOTS ATTACHED
   <p>Sandbox environments intentionally limit what you can do. Here is what that means for this tutorial:</p>
   <table>
     <tr><th>Restriction</th><th>Impact</th><th>Our workaround</th></tr>
-    <tr><td>Cannot create IAM users, OIDC providers or long-lived keys</td><td>The GitHub OIDC role from Step 2 is not possible</td><td>Skip the IAM part of Step 2 and all of Step 6. Deploy with <code>sam deploy</code> from Kiro or CloudShell using your SSO credentials</td></tr>
+    <tr><td>IAM users and long-lived keys are not used</td><td>No <code>github-deployer</code> user</td><td>ISB (CendekiAwan): the GitHub OIDC provider and role from Step 2 work, so GitHub Actions can deploy. Other labs (AWS Academy, Vocareum) may block OIDC: deploy with <code>sam deploy</code> from Kiro or CloudShell instead</td></tr>
     <tr><td>IAM roles may be restricted</td><td>SAM may fail when creating the Lambda role</td><td>ISB: SAM can create it with <code>CAPABILITY_NAMED_IAM</code>. AWS Academy / Vocareum: use the pre-existing <code>LabRole</code> through the function's <code>Role</code> property</td></tr>
     <tr><td>Credentials expire</td><td>Deployment fails after the session ends</td><td>Sign in again (<code>aws sso login</code>) or copy fresh credentials, then re-run the deploy</td></tr>
     <tr><td>Claude needs a form</td><td>Model call fails until the use case form is submitted</td><td>Submit it in the Bedrock console (Step 3), or use Amazon Nova 2 Lite</td></tr>
