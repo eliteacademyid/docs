@@ -206,7 +206,7 @@ export AWS_SESSION_TOKEN="..."</code></pre>
 
   <!-- Deploying -->
   <h2>Deploying Apps in the Sandbox</h2>
-  <p>Deploy from Kiro or AWS CloudShell with <code>sam deploy</code>, using the SSO or CLI credentials from your lease (see Step 4). Do <strong>not</strong> copy sandbox credentials into GitHub secrets: they expire with the session and are easy to leak. GitHub Actions with OIDC is for accounts where you are allowed to create an IAM role; ask your coach if yours is.</p>
+  <p>Deploy from Kiro or AWS CloudShell with <code>sam deploy</code>, using the SSO or CLI credentials from your lease (see Step 4). Do <strong>not</strong> copy sandbox credentials into GitHub secrets: they expire with the session and are easy to leak. To deploy from GitHub Actions, use the GitHub OIDC provider and role from the <a href="/tutorials/partyrock-to-aws/tutorial.html">full tutorial</a> (Step 2): it works in sandbox accounts.</p>
   <ul>
     <li><code>sam deploy</code> (not <code>sam build</code>) uploads artifacts and creates the stack.</li>
     <li>Lambda functions use their own <strong>execution role</strong> from the stack, not your temporary credentials.</li>
@@ -220,7 +220,7 @@ export AWS_SESSION_TOKEN="..."</code></pre>
     <tr><th>Issue</th><th>Solution</th></tr>
     <tr><td>"Access Denied" in console</td><td>Your lease may have expired or been frozen. Check the sandbox portal.</td></tr>
     <tr><td><code>ExpiredTokenException</code></td><td>Get fresh CLI credentials from the sandbox portal.</td></tr>
-    <tr><td>Can't create IAM users or roles</td><td>SCPs restrict IAM. Don't create IAM users or access keys. Deploy with your SSO credentials and ask your coach which IAM actions your lease allows.</td></tr>
+    <tr><td>Can't create IAM users or access keys</td><td>Don't use IAM users or long-lived keys. IAM roles, the GitHub OIDC provider and AWS Budgets are allowed. Deploy with your SSO credentials (Kiro, CloudShell) or GitHub Actions with OIDC.</td></tr>
     <tr><td>Bedrock models not available</td><td>Submit the Anthropic use case form in Bedrock → Model catalog, then retry. If still denied, ask your admin whether an SCP blocks the model or region.</td></tr>
     <tr><td>"Budget exceeded"</td><td>Your spend hit the limit. Ask admin to increase or wait for a new lease.</td></tr>
     <tr><td>Account shows "Frozen"</td><td>Budget or time limit reached. Access is blocked or limited. Ask your admin about an extension before the lease expires and everything is deleted.</td></tr>
